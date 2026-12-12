@@ -1,8 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4f46e5">
 <title>College ERP | Dashboard</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
-<script>(()=>{const h=document.documentElement;h.dataset.theme=localStorage.getItem('erp-theme')==='dark'?'dark':'light';h.dataset.color=localStorage.getItem('erp-color')||'indigo';})()</script>
-<link rel="stylesheet" href="style.css"><script src="theme.js" defer></script></head><body>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
 <div class="app">
   <aside>
     <div class="logo">🎓 CampusERP</div>
@@ -12,7 +11,7 @@
   </aside>
   <div class="main-col">
     <div class="top"><div class="tl"><div class="clg"><img class="clg-logo" src="jec-logo.png" alt="Jeppiaar Engineering College Logo"><div><b>JEPPIAAR ENGINEERING COLLEGE</b><small>Jeppiaar Nagar, Rajiv Gandhi Salai, Chennai - 600119</small><small>Autonomous Institution · Approved by AICTE · Affiliated to Anna University · NAAC 'A' Grade</small></div></div><div class="mt"><h3 id="title">Dashboard</h3><small class="date" id="today"></small></div></div>
-      <div class="user"><div data-theme-mount></div><div class="ut">Welcome <b id="uname"></b><br><span id="ulabel">Emp. No.</span>: <b id="uno"></b><br>Last Login: <b id="ulast"></b></div><button class="avatar" id="av" aria-label="My profile"></button><button class="iconbtn mlogout" id="logoutBtn2" aria-label="Logout">⎋</button></div>
+      <div class="user"><div class="ut">Welcome <b id="uname"></b><br><span id="ulabel">Emp. No.</span>: <b id="uno"></b><br>Last Login: <b id="ulast"></b></div><button class="avatar" id="av" aria-label="My profile"></button><button class="iconbtn mlogout" id="logoutBtn2" aria-label="Logout">⎋</button></div>
     </div>
     <div class="pagebar" id="pagebar"></div><main id="content"><div class="skeleton"></div></main>
   </div>
@@ -33,7 +32,7 @@ Object.assign(SHORT,{'Notice Board':'Notices','Exam - CIA':'CIA','Exam - SEA':'S
 const PRIMARY=['Notice Board','Attendance','Exam - CIA','Profile'];
 const fmt=iso=>{const t=new Date(iso);if(isNaN(t))return '—';const p=n=>String(n).padStart(2,'0');return `${p(t.getDate())}-${p(t.getMonth()+1)}-${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`;};
 const USER_VIEWS=new Set([...Object.keys(FILTER),'All Departments']);
-let me,users=[],menuItems=[];
+let me,users=[],studs=[],menuItems=[];
 
 async function api(url,opt={}){
   try{
@@ -44,7 +43,7 @@ async function api(url,opt={}){
 }
 function logout(){localStorage.removeItem('token');location.replace('index.html');}
 function toast(m,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
-function countUp(el,to){let n=0;const step=Math.max(1,Math.ceil(to/30));const i=setInterval(()=>{n+=step;if(n>=to){n=to;clearInterval(i)}el.textContent=n},30);}
+function countUp(el,to){const t0=performance.now(),D=900,f=t=>{const p=Math.min(1,(t-t0)/D);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const roleLabel=r=>r==='hod'?'HOD':cap(r);
 
@@ -63,11 +62,15 @@ const roleLabel=r=>r==='hod'?'HOD':cap(r);
     el.addEventListener('click',fn);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});menu.appendChild(el);return el;};
   mk('Home','🏠',0,()=>home()).classList.add('active');
   menuItems.forEach((m,i)=>{const el=mk(m,ICONS[m]||'📁',(i+1)*.07,()=>openItem(m));if(!PRIMARY.includes(m))el.classList.add('nav-extra');});
-  if(me.role!=='student'){const r=await api('/api/users'); if(r.ok)users=r.data;}
+  if(me.role!=='student'){
+    const [r, sr] = await Promise.all([api('/api/users'), api('/api/students')]);
+    if(r.ok)users=r.data;
+    if(sr.ok)studs=sr.data;
+  }
   home();
 })();
 
-function setActive(label){window.scrollTo(0,0);document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.m===label));}
+function setActive(label){window.scrollTo(0,0);if(window.nprog)nprog();document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.m===label));}
 function count(role){return users.filter(u=>u.role===role).length;}
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
 
@@ -77,15 +80,18 @@ function home(){
   const stats=isStu?[['📚','Courses',6],['✅','Attendance %',92],['💯','Avg Marks',78],['🔔','Notices',3]]
     :[['👥','Total Users',users.length],['🎓','Students',count('student')],['👩‍🏫','Teachers',count('teacher')],['🏢','HODs',count('hod')]];
   $('content').innerHTML=`<div class="view">
-    <div class="card welcome"><h2 style="margin:0;font-size:24px">${greet()}, ${esc(me.name)} 👋</h2>
+    <div class="card welcome"><h2 style="margin:0;font-size:24px">${greet()}, ${esc(me.name)} <span class="wave">👋</span></h2>
     <p>Signed in as <b>${esc(roleLabel(me.role))}</b>${me.department?' · '+esc(me.department)+' Department':''}</p></div>
     <div class="grid">${stats.map(s=>`<div class="stat"><div class="ic">${s[0]}</div><b data-n="${s[2]}">0</b><span>${s[1]}</span></div>`).join('')}</div>
     ${isStu?'<p class="note">Student figures shown above are sample data until the academic modules are connected.</p>':''}
+    <div id="campus3dMount"></div>
     <h2 class="sec">Main menu</h2>
     <div class="tiles">${menuItems.map((m,i)=>`<button class="tile" data-m="${esc(m)}" style="animation-delay:${i*.04}s"><span class="ti">${ICONS[m]||'📁'}</span><span>${esc(m)}</span></button>`).join('')}<button class="tile out" id="tOut"><span class="ti">⏻</span><span>Log Out</span></button></div>
-    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div></div>`;
+    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div>
+    <div class="card pwa-dash-card"><div data-pwa-area></div></div></div>`;
   document.querySelectorAll('[data-n]').forEach(e=>countUp(e,+e.dataset.n));
   document.querySelectorAll('.tile[data-m]').forEach(b=>b.addEventListener('click',()=>openItem(b.dataset.m)));$('tOut').addEventListener('click',logout);
+  if(window.mountCampus3D)window.mountCampus3D($('campus3dMount'),{role:me.role,students:studs,users});
 }
 
 function openItem(m){
@@ -109,10 +115,9 @@ async function history(){
 }
 
 const YR={2:'II',3:'III',4:'IV'};
-const tel=v=>v?`<a href="tel:${esc(v)}">${esc(v)}</a>`:'—';
+const tel=v=>{const s=String(v||'').trim();if(!s||/^(nil|-|na|n\/a)$/i.test(s))return '—';const parts=s.split(/[\/,]/).map(p=>p.trim()).filter(Boolean);if(!parts.length)return '—';return parts.map(p=>{const clean=p.replace(/[^+\d]/g,'');return clean.length>=7?`<a href="tel:${esc(clean)}">${esc(p)}</a>`:esc(p);}).join(' / ');};
 function kvRows(s){return [['Class',`${YR[s.year]||s.year} CSE ${esc(s.section)}`],['DOB',esc(s.dob||'—')],['Phone',tel(s.phone)],['Email',s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:'—'],
   ['Father',tel(s.father_phone)],['Mother',tel(s.mother_phone)],['Guardian',tel(s.guardian_phone)],['Hostel / Day scholar / PG',esc(s.stay||'—')]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');}
-let studs=[];
 async function studentsView(){
   $('content').innerHTML='<div class="skeleton"></div>';
   const r=await api('/api/students');
@@ -144,7 +149,7 @@ function studentDetail(s){
 function profile(){
   $('content').innerHTML=`<div class="view card"><div class="prof"><div class="avatar big-av">${esc(me.name.charAt(0).toUpperCase())}</div>
     <div><h2 style="margin:0 0 4px">${esc(me.name)}</h2><span class="badge ${esc(me.role)}">${esc(roleLabel(me.role))}</span></div></div>
-    <table class="kv" id="kvt"><tr><th>Role</th><td>${esc(roleLabel(me.role))}</td></tr><tr><th>${me.role==='student'?'Reg. No.':'Emp. No.'}</th><td>${esc(me.empNo)}</td></tr><tr><th>Last Login</th><td>${esc(fmt(me.last))}</td></tr><tr><th>Department</th><td>${esc(me.department||'—')}</td></tr></table><button class="btn only-m btn-danger-soft" style="margin-top:18px" onclick="logout()">⎋ Logout</button></div>`;
+    <table class="kv" id="kvt"><tr><th>Role</th><td>${esc(roleLabel(me.role))}</td></tr><tr><th>${me.role==='student'?'Reg. No.':'Emp. No.'}</th><td>${esc(me.empNo)}</td></tr><tr><th>Last Login</th><td>${esc(fmt(me.last))}</td></tr><tr><th>Department</th><td>${esc(me.department||'—')}</td></tr></table><button class="btn only-m logout" style="margin-top:18px" onclick="logout()">⎋ Logout</button></div>`;
   if(me.role==='student')api('/api/profile').then(r=>{if(r.ok&&r.data)$('kvt').tBodies[0].insertAdjacentHTML('beforeend',kvRows(r.data));});
 }
 
@@ -202,4 +207,4 @@ async function addUser(t){
   if(!r.ok){e2.textContent=r.data.error||'Could not create user';toast('❌ '+(r.data.error||'Could not create user'),true);return;}
   closeModal();toast('✅ User created successfully'); showUsers(t);
 }
-</script></body></html>
+</script><script src="fx.js"></script><script src="visual3d.js"></script><script src="pwa.js"></script></body></html>

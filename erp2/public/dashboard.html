@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4f46e5">
 <title>College ERP | Dashboard</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="stylesheet" href="style.css"></head><body>
 <div class="app">
   <aside>
@@ -32,7 +32,7 @@ Object.assign(SHORT,{'Notice Board':'Notices','Exam - CIA':'CIA','Exam - SEA':'S
 const PRIMARY=['Notice Board','Attendance','Exam - CIA','Profile'];
 const fmt=iso=>{const t=new Date(iso);if(isNaN(t))return '—';const p=n=>String(n).padStart(2,'0');return `${p(t.getDate())}-${p(t.getMonth()+1)}-${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`;};
 const USER_VIEWS=new Set([...Object.keys(FILTER),'All Departments']);
-let me,users=[],menuItems=[];
+let me,users=[],studs=[],menuItems=[];
 
 async function api(url,opt={}){
   try{
@@ -87,7 +87,8 @@ function home(){
     <div id="campus3dMount"></div>
     <h2 class="sec">Main menu</h2>
     <div class="tiles">${menuItems.map((m,i)=>`<button class="tile" data-m="${esc(m)}" style="animation-delay:${i*.04}s"><span class="ti">${ICONS[m]||'📁'}</span><span>${esc(m)}</span></button>`).join('')}<button class="tile out" id="tOut"><span class="ti">⏻</span><span>Log Out</span></button></div>
-    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div></div>`;
+    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div>
+    <div class="card pwa-dash-card"><div data-pwa-area></div></div></div>`;
   document.querySelectorAll('[data-n]').forEach(e=>countUp(e,+e.dataset.n));
   document.querySelectorAll('.tile[data-m]').forEach(b=>b.addEventListener('click',()=>openItem(b.dataset.m)));$('tOut').addEventListener('click',logout);
   if(window.mountCampus3D)window.mountCampus3D($('campus3dMount'),{role:me.role,students:studs,users});
@@ -117,7 +118,6 @@ const YR={2:'II',3:'III',4:'IV'};
 const tel=v=>{const s=String(v||'').trim();if(!s||/^(nil|-|na|n\/a)$/i.test(s))return '—';const parts=s.split(/[\/,]/).map(p=>p.trim()).filter(Boolean);if(!parts.length)return '—';return parts.map(p=>{const clean=p.replace(/[^+\d]/g,'');return clean.length>=7?`<a href="tel:${esc(clean)}">${esc(p)}</a>`:esc(p);}).join(' / ');};
 function kvRows(s){return [['Class',`${YR[s.year]||s.year} CSE ${esc(s.section)}`],['DOB',esc(s.dob||'—')],['Phone',tel(s.phone)],['Email',s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:'—'],
   ['Father',tel(s.father_phone)],['Mother',tel(s.mother_phone)],['Guardian',tel(s.guardian_phone)],['Hostel / Day scholar / PG',esc(s.stay||'—')]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');}
-let studs=[];
 async function studentsView(){
   $('content').innerHTML='<div class="skeleton"></div>';
   const r=await api('/api/students');
@@ -149,7 +149,7 @@ function studentDetail(s){
 function profile(){
   $('content').innerHTML=`<div class="view card"><div class="prof"><div class="avatar big-av">${esc(me.name.charAt(0).toUpperCase())}</div>
     <div><h2 style="margin:0 0 4px">${esc(me.name)}</h2><span class="badge ${esc(me.role)}">${esc(roleLabel(me.role))}</span></div></div>
-    <table class="kv" id="kvt"><tr><th>Role</th><td>${esc(roleLabel(me.role))}</td></tr><tr><th>${me.role==='student'?'Reg. No.':'Emp. No.'}</th><td>${esc(me.empNo)}</td></tr><tr><th>Last Login</th><td>${esc(fmt(me.last))}</td></tr><tr><th>Department</th><td>${esc(me.department||'—')}</td></tr></table><button class="btn only-m" style="margin-top:18px;background:#fee2e2;color:#b91c1c" onclick="logout()">⎋ Logout</button></div>`;
+    <table class="kv" id="kvt"><tr><th>Role</th><td>${esc(roleLabel(me.role))}</td></tr><tr><th>${me.role==='student'?'Reg. No.':'Emp. No.'}</th><td>${esc(me.empNo)}</td></tr><tr><th>Last Login</th><td>${esc(fmt(me.last))}</td></tr><tr><th>Department</th><td>${esc(me.department||'—')}</td></tr></table><button class="btn only-m logout" style="margin-top:18px" onclick="logout()">⎋ Logout</button></div>`;
   if(me.role==='student')api('/api/profile').then(r=>{if(r.ok&&r.data)$('kvt').tBodies[0].insertAdjacentHTML('beforeend',kvRows(r.data));});
 }
 
@@ -207,4 +207,4 @@ async function addUser(t){
   if(!r.ok){e2.textContent=r.data.error||'Could not create user';toast('❌ '+(r.data.error||'Could not create user'),true);return;}
   closeModal();toast('✅ User created successfully'); showUsers(t);
 }
-</script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>
+</script><script src="fx.js"></script><script src="visual3d.js"></script><script src="pwa.js"></script></body></html>

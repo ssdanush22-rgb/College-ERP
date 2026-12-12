@@ -305,6 +305,7 @@
 
     // Camera & drag state
     let rx = 0.42, ry = -0.55, targetRx = 0.42, targetRy = -0.55;
+    let zoom = 1, targetZoom = 1;
     let vx = 0, vy = 0, dragging = false, lastX = 0, lastY = 0;
     let hoverX = -9999, hoverY = -9999;
     let riseProgress = 0;
@@ -353,8 +354,13 @@
     });
 
     resetBtn.addEventListener('click', () => {
-      targetRx = 0.42; targetRy = -0.55; vx = 0; vy = 0; riseProgress = 0;
+      targetRx = 0.42; targetRy = -0.55; targetZoom = 1; vx = 0; vy = 0; riseProgress = 0;
     });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      targetZoom = clamp(targetZoom - e.deltaY * 0.0008, 0.72, 1.45);
+    }, { passive: false });
 
     canvas.addEventListener('pointerdown', e => {
       dragging = true;
@@ -421,6 +427,7 @@
 
       const faces = [
         { idx: [0, 1, 2, 3], col: colorTop },
+        { idx: [4, 5, 6, 7], col: colorSide },
         { idx: [3, 2, 6, 7], col: colorFront },
         { idx: [1, 5, 6, 2], col: colorSide },
         { idx: [0, 4, 5, 1], col: colorFront },
@@ -429,6 +436,14 @@
       const centerZ = rotated.reduce((s, v) => s + v[2], 0) / 8;
 
       const draw = (hovered) => {
+        // glowing floor base pad
+        ctx.beginPath();
+        [4, 5, 6, 7].forEach((vi, k) => k === 0 ? ctx.moveTo(proj[vi].x, proj[vi].y) : ctx.lineTo(proj[vi].x, proj[vi].y));
+        ctx.closePath();
+        ctx.fillStyle = colorTop;
+        ctx.globalAlpha = hovered ? 0.32 : 0.14;
+        ctx.fill();
+
         // sort faces painter's algorithm
         const sorted = faces.map(f => ({
           ...f,
@@ -440,9 +455,9 @@
           f.idx.forEach((vi, k) => k === 0 ? ctx.moveTo(proj[vi].x, proj[vi].y) : ctx.lineTo(proj[vi].x, proj[vi].y));
           ctx.closePath();
           ctx.fillStyle = f.col;
-          ctx.globalAlpha = hovered ? 0.96 : 0.82;
+          ctx.globalAlpha = hovered ? 0.97 : 0.84;
           ctx.fill();
-          ctx.globalAlpha = hovered ? 0.9 : 0.35;
+          ctx.globalAlpha = hovered ? 0.92 : 0.36;
           ctx.strokeStyle = hovered ? '#ffffff' : colorTop;
           ctx.lineWidth = hovered ? 1.6 : 0.9;
           ctx.stroke();
@@ -453,7 +468,7 @@
           : proj[0];
         ctx.font = '700 11px "DM Sans", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#eaf0ff';
+        ctx.fillStyle = hovered ? '#ffffff' : '#eaf0ff';
         ctx.fillText(String(value), topCenter.x, topCenter.y - 7);
       };
 
@@ -466,11 +481,44 @@
       return { z: centerZ, draw, hitBox };
     }
 
+    function drawBoxesWithSingleHover(boxes) {
+      let hoveredIdx = -1;
+      for (let i = boxes.length - 1; i >= 0; i--) {
+        const hb = boxes[i].hitBox;
+        if (hoverX >= hb.minX && hoverX <= hb.maxX && hoverY >= hb.minY && hoverY <= hb.maxY) {
+          hoveredIdx = i;
+          break;
+        }
+      }
+      let hoveredTip = null;
+      boxes.forEach((b, i) => {
+        const hovered = i === hoveredIdx;
+        if (hovered) {
+          const hb = b.hitBox;
+          hoveredTip = { x: (hb.minX + hb.maxX) / 2, y: hb.minY, text: `${hb.label}: ${hb.value}` };
+        }
+        b.draw(hovered);
+      });
+      return hoveredTip;
+    }
+
+    function drawFloorLabel(text, wx, wy, wz, color, cx, cy, fov, camDist) {
+      const [x, y, z] = rotPoint(wx, wy, wz, rx, ry);
+      const p = project(x, y, z, cx, cy, fov, camDist);
+      if (!p) return;
+      ctx.globalAlpha = 0.85;
+      ctx.font = '700 11px "DM Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color;
+      ctx.fillText(text, p.x, p.y);
+      ctx.globalAlpha = 1;
+    }
+
     function drawOrbitScene(cx, cy, fov, camDist, nodes) {
       const hitItems = [];
       const drawables = [];
 
-      // Core wireframe geodesic
+      // Core wireframe geodesic + pulsing aura
       const pCore = coreIco.verts.map(([vx, vy, vz]) => {
         const [x0, y0, z0] = rotPoint(vx, vy, vz, t * 0.4, t * 0.6);
         const [x, y, z] = rotPoint(x0, y0, z0, rx, ry);
@@ -480,11 +528,21 @@
       drawables.push({
         z: 0,
         draw: () => {
+          const pulseR = 36 + Math.sin(t * 2.4) * 5;
+          const aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, pulseR * 1.4);
+          aura.addColorStop(0, 'rgba(91,140,255,0.28)');
+          aura.addColorStop(0.55, 'rgba(246,196,83,0.12)');
+          aura.addColorStop(1, 'rgba(6,10,28,0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(cx, cy, pulseR * 1.4, 0, TAU);
+          ctx.fill();
+
           ctx.lineWidth = 1.2;
           for (const [a, b] of coreIco.edges) {
             const pa = pCore[a], pb = pCore[b];
             if (!pa || !pb) continue;
-            ctx.globalAlpha = 0.52;
+            ctx.globalAlpha = 0.56;
             ctx.strokeStyle = (a + b) % 2 === 0 ? '#5b8cff' : '#f6c453';
             ctx.beginPath();
             ctx.moveTo(pa.x, pa.y);
@@ -502,7 +560,7 @@
         }
       });
 
-      // Rings + satellite nodes
+      // Rings + animated orbital pulses + satellite nodes
       nodes.forEach((n, idx) => {
         const rad = n.rad;
         const tilt = n.tilt;
@@ -519,7 +577,7 @@
           draw: () => {
             ctx.beginPath();
             ringPts.forEach((p, k) => p && (k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-            ctx.globalAlpha = 0.25;
+            ctx.globalAlpha = 0.28;
             ctx.strokeStyle = n.color;
             ctx.lineWidth = 1.4;
             ctx.stroke();
@@ -527,7 +585,26 @@
           }
         });
 
-        // Orbiting node sphere
+        // Trailing data pulse particle along the ring
+        const pAng = t * n.speed + idx * 1.6 - 0.55 * Math.sign(n.speed);
+        const [px0, py0, pz0] = [Math.cos(pAng) * rad, Math.sin(pAng) * rad * Math.sin(tilt), Math.sin(pAng) * rad * Math.cos(tilt)];
+        const [px1, py1, pz1] = rotPoint(px0, py0, pz0, rx, ry);
+        const pp = project(px1, py1, pz1, cx, cy, fov, camDist);
+        if (pp) {
+          drawables.push({
+            z: pz1,
+            draw: () => {
+              ctx.globalAlpha = 0.7;
+              ctx.fillStyle = n.color;
+              ctx.beginPath();
+              ctx.arc(pp.x, pp.y, 2.4, 0, TAU);
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+          });
+        }
+
+        // Orbiting node sphere + beam to core
         const ang = t * n.speed + idx * 1.6;
         const [sx0, sy0, sz0] = [Math.cos(ang) * rad, Math.sin(ang) * rad * Math.sin(tilt), Math.sin(ang) * rad * Math.cos(tilt)];
         const [sx, sy, sz] = rotPoint(sx0, sy0, sz0, rx, ry);
@@ -538,20 +615,31 @@
           drawables.push({
             z: sz,
             draw: (hovered) => {
+              ctx.save();
+              ctx.setLineDash([4, 5]);
+              ctx.globalAlpha = hovered ? 0.55 : 0.16;
+              ctx.strokeStyle = n.color;
+              ctx.lineWidth = hovered ? 1.5 : 1;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(sp.x, sp.y);
+              ctx.stroke();
+              ctx.restore();
+
               const g = ctx.createRadialGradient(sp.x - rPx * 0.3, sp.y - rPx * 0.3, 1, sp.x, sp.y, rPx * 1.5);
               g.addColorStop(0, '#ffffff');
               g.addColorStop(0.35, n.color);
               g.addColorStop(1, 'rgba(6,10,28,0)');
-              ctx.globalAlpha = hovered ? 1 : 0.9;
+              ctx.globalAlpha = hovered ? 1 : 0.92;
               ctx.fillStyle = g;
               ctx.beginPath();
-              ctx.arc(sp.x, sp.y, rPx * (hovered ? 1.35 : 1.15), 0, TAU);
+              ctx.arc(sp.x, sp.y, rPx * (hovered ? 1.38 : 1.15), 0, TAU);
               ctx.fill();
 
               ctx.globalAlpha = 1;
               ctx.font = '700 11px "DM Sans", sans-serif';
               ctx.textAlign = 'center';
-              ctx.fillStyle = '#eaf0ff';
+              ctx.fillStyle = hovered ? '#ffffff' : '#eaf0ff';
               ctx.fillText(n.short, sp.x, sp.y - rPx - 6);
             },
             hitIdx: hitItems.length - 1
@@ -560,15 +648,23 @@
       });
 
       drawables.sort((a, b) => b.z - a.z);
-      let hoveredTip = null;
-      for (const d of drawables) {
-        let hovered = false;
+      let hoveredHitIdx = -1;
+      for (let i = drawables.length - 1; i >= 0; i--) {
+        const d = drawables[i];
         if (d.hitIdx !== undefined) {
           const h = hitItems[d.hitIdx];
           if (Math.hypot(hoverX - h.x, hoverY - h.y) <= h.r) {
-            hovered = true;
-            hoveredTip = { x: h.x, y: h.y, text: `${h.label}: ${h.value}` };
+            hoveredHitIdx = d.hitIdx;
+            break;
           }
+        }
+      }
+      let hoveredTip = null;
+      for (const d of drawables) {
+        const hovered = d.hitIdx !== undefined && d.hitIdx === hoveredHitIdx;
+        if (hovered) {
+          const h = hitItems[d.hitIdx];
+          hoveredTip = { x: h.x, y: h.y, text: `${h.label}: ${h.value}` };
         }
         d.draw(hovered);
       }
@@ -598,12 +694,13 @@
       }
       rx = lerp(rx, targetRx, 0.12);
       ry = lerp(ry, targetRy, 0.12);
+      zoom = lerp(zoom, targetZoom, 0.14);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
       const cx = W * 0.5, cy = H * 0.52;
-      const fov = Math.min(W, H) * 1.25;
+      const fov = Math.min(W, H) * 1.25 * zoom;
       const camDist = 360;
       const easeRise = 1 - Math.pow(1 - riseProgress, 3);
 
@@ -628,9 +725,10 @@
         };
         const boxes = [];
         years.forEach((yr, yi) => {
+          const wave = isLite() ? 0 : Math.sin(t * 2 + yi * 0.8) * 2.5;
           secs.forEach((sec, si) => {
             const val = yearMap[yr][sec] || 0;
-            const h = Math.max(12, (val / 75) * 115 * easeRise);
+            const h = Math.max(10, (val / 75) * 115 * easeRise + (val > 0 ? wave : 0));
             const bx = (yi - 1) * 76;
             const bz = (si - 1) * 62;
             const b = drawBox3D(bx, 76, bz, 36, h, 36, cols[sec][0], cols[sec][1], cols[sec][2], cx, cy, fov, camDist, `${yr === 2 ? 'II' : yr === 3 ? 'III' : 'IV'} CSE ${sec}`, `${val} students`);
@@ -638,12 +736,9 @@
           });
         });
         boxes.sort((a, b) => b.z - a.z);
-        for (const b of boxes) {
-          const hb = b.hitBox;
-          const hovered = hoverX >= hb.minX && hoverX <= hb.maxX && hoverY >= hb.minY && hoverY <= hb.maxY;
-          if (hovered) hoveredTip = { x: (hb.minX + hb.maxX) / 2, y: hb.minY, text: `${hb.label}: ${hb.value}` };
-          b.draw(hovered);
-        }
+        hoveredTip = drawBoxesWithSingleHover(boxes);
+        ['II Yr', 'III Yr', 'IV Yr'].forEach((lbl, yi) => drawFloorLabel(lbl, (yi - 1) * 76, 84, 114, '#f6c453', cx, cy, fov, camDist));
+        ['Sec A', 'Sec B', 'Sec C'].forEach((lbl, si) => drawFloorLabel(lbl, -138, 84, (si - 1) * 62, '#8ab4ff', cx, cy, fov, camDist));
       } else if (mode === 'stay') {
         const items = [
           { key: 'Day Scholar', val: stayMap['Day Scholar'], x: -90, z: -30, c: ['#6ee7b7', '#34d399', '#059669'] },
@@ -651,16 +746,13 @@
           { key: 'Hostel', val: stayMap['Hostel'], x: 35, z: -35, c: ['#8ab4ff', '#5b8cff', '#3b5bdb'] },
           { key: 'Unspecified', val: stayMap['Other'], x: 92, z: 35, c: ['#cbd5e1', '#94a3b8', '#475569'] }
         ];
-        const boxes = items.map(it => {
-          const h = Math.max(14, (it.val / 280) * 130 * easeRise);
+        const boxes = items.map((it, idx) => {
+          const wave = isLite() ? 0 : Math.sin(t * 2.1 + idx) * 2.5;
+          const h = Math.max(14, (it.val / 280) * 130 * easeRise + wave);
           return drawBox3D(it.x, 76, it.z, 42, h, 42, it.c[0], it.c[1], it.c[2], cx, cy, fov, camDist, it.key, `${it.val} students`);
         }).filter(Boolean).sort((a, b) => b.z - a.z);
-        for (const b of boxes) {
-          const hb = b.hitBox;
-          const hovered = hoverX >= hb.minX && hoverX <= hb.maxX && hoverY >= hb.minY && hoverY <= hb.maxY;
-          if (hovered) hoveredTip = { x: (hb.minX + hb.maxX) / 2, y: hb.minY, text: `${hb.label}: ${hb.value}` };
-          b.draw(hovered);
-        }
+        hoveredTip = drawBoxesWithSingleHover(boxes);
+        items.forEach(it => drawFloorLabel(it.key, it.x, 86, it.z + 34, it.c[0], cx, cy, fov, camDist));
       } else if (mode === 'student') {
         hoveredTip = drawOrbitScene(cx, cy, fov, camDist, [
           { rad: 82, tilt: 0.5, speed: 0.6, color: '#f6c453', size: 15, short: '92% Att.', label: 'Attendance', detail: '92% overall' },
@@ -675,16 +767,13 @@
           { label: 'Library', val: 85, x: 30, z: -28, c: ['#6ee7b7', '#34d399', '#059669'] },
           { label: 'CIA Prep', val: 88, x: 82, z: 24, c: ['#f9a8d4', '#ff7ab6', '#be185d'] }
         ];
-        const boxes = metrics.map(it => {
-          const h = (it.val / 100) * 120 * easeRise;
+        const boxes = metrics.map((it, idx) => {
+          const wave = isLite() ? 0 : Math.sin(t * 2 + idx * 0.9) * 2.2;
+          const h = (it.val / 100) * 120 * easeRise + wave;
           return drawBox3D(it.x, 76, it.z, 38, h, 38, it.c[0], it.c[1], it.c[2], cx, cy, fov, camDist, it.label, `${it.val}%`);
         }).filter(Boolean).sort((a, b) => b.z - a.z);
-        for (const b of boxes) {
-          const hb = b.hitBox;
-          const hovered = hoverX >= hb.minX && hoverX <= hb.maxX && hoverY >= hb.minY && hoverY <= hb.maxY;
-          if (hovered) hoveredTip = { x: (hb.minX + hb.maxX) / 2, y: hb.minY, text: `${hb.label}: ${hb.value}` };
-          b.draw(hovered);
-        }
+        hoveredTip = drawBoxesWithSingleHover(boxes);
+        metrics.forEach(it => drawFloorLabel(it.label, it.x, 86, it.z + 32, it.c[0], cx, cy, fov, camDist));
       }
 
       if (hoveredTip) {

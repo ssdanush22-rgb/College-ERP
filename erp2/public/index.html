@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#060a1c">
 <title>College ERP | Sign in</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
-<script>try{if(!sessionStorage.getItem('intro')){sessionStorage.setItem('intro',1);document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},15000)}}catch(e){}</script>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<script>try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},6000)}}catch(e){}</script>
 <link rel="stylesheet" href="style.css"></head><body>
 <div class="auth">
   <section class="hero">
@@ -29,6 +29,7 @@
         <span class="demo-chips"><a data-u="principal1">principal1</a><a data-u="dean1">dean1</a><a data-u="hod_cse">hod_cse</a><a data-u="teacher1">teacher1</a></span>
         <small>Students: login with your Reg No · password jpr@123</small></div>
     </div>
+    <div id="getapp"></div>
   </section>
 </div>
 <script>
@@ -60,4 +61,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $('eye').addEventListener('click',()=>{const p=$('p'),show=p.type==='password';p.type=show?'text':'password';$('eye').textContent=show?'🙈':'👁';$('eye').setAttribute('aria-label',show?'Hide password':'Show password');});
 document.querySelectorAll('.demo-chips a').forEach(a=>a.addEventListener('click',()=>{$('u').value=a.dataset.u;$('p').value='pass123';$('p').focus();}));
 window.addEventListener('pageshow',()=>{document.body.style.opacity='';$('box').classList.remove('leave');});
-</script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>
+</script><script src="intro.js"></script><script src="download.js"></script><script src="pwa.js"></script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>

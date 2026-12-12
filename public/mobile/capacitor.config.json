@@ -1,0 +1,10 @@
+{
+  "appId": "edu.jeppiaar.collegeerp",
+  "appName": "College ERP",
+  "webDir": "www",
+  "backgroundColor": "#060a1c",
+  "server": {
+    "url": "https://YOUR-SERVER-ADDRESS",
+    "cleartext": true
+  }
+}
