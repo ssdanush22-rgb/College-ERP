@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4f46e5">
+<title>College ERP | Sign in</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
+<script>(()=>{const h=document.documentElement;h.dataset.theme=localStorage.getItem('erp-theme')==='dark'?'dark':'light';h.dataset.color=localStorage.getItem('erp-color')||'indigo';})()</script>
+<link rel="stylesheet" href="style.css"><script src="theme.js" defer></script></head><body>
+<div class="auth">
+  <div class="theme-dock" data-theme-mount></div>
+  <section class="hero">
+    <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+    <div class="logo">🎓 CampusERP</div>
+    <div class="hero-title"><img class="hero-logo" src="jec-logo.png" alt="Jeppiaar Engineering College Logo"><h1>Jeppiaar Engineering<br> College</h1></div>
+    <p>Manage academics, attendance, marks and departments securely, with access tailored to every role.</p>
+    <div class="chips"><span>Principal</span><span>Dean</span><span>HOD</span><span>Teacher</span><span>Student</span></div>
+  </section>
+  <section class="formside">
+    <div class="login" id="box">
+      <h2>Welcome back 👋</h2>
+      <p class="sub">Sign in to continue to your dashboard</p>
+      <div class="field"><label for="u">Username</label><input id="u" placeholder="Enter your username" autocomplete="username" autofocus></div>
+      <div class="field"><label for="p">Password</label>
+        <div class="pw"><input id="p" type="password" placeholder="Enter your password" autocomplete="current-password">
+        <button type="button" class="eye" id="eye" aria-label="Show password" title="Show / hide password">👁</button></div></div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn" id="go"><span class="spinner"></span><span>Sign in</span></button>
+      <div class="demo"><b>Demo accounts</b> (password: pass123)<br>
+        <span class="demo-chips"><a data-u="principal1">principal1</a><a data-u="dean1">dean1</a><a data-u="hod_cse">hod_cse</a><a data-u="teacher1">teacher1</a></span>
+        <small>Students: login with your Reg No · password jpr@123</small></div>
+    </div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+if(location.protocol==='file:')addEventListener('DOMContentLoaded',()=>{$('err').textContent='Run "npm start" and open http://localhost:3000 (do not double-click this file).'});
+// Already signed in? Go straight to the dashboard.
+(async()=>{const t=localStorage.getItem('token');if(!t)return;
+  try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+t}});
+    if(r.ok)location.replace('dashboard.html');else localStorage.removeItem('token');}catch{}})();
+
+async function login(){
+  const b=$('go'),err=$('err'),box=$('box'); err.textContent='';
+  const user=$('u').value.trim(),pass=$('p').value;
+  if(!user||!pass){err.textContent='Please enter username and password';box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');return;}
+  if(b.classList.contains('loading'))return;
+  b.classList.add('loading');
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,password:pass})});
+    const d=await r.json();
+    if(!r.ok){err.textContent=d.error||'Login failed';box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');return;}
+    localStorage.setItem('token',d.token);
+    document.body.style.transition='opacity .4s';document.body.style.opacity=0;
+    setTimeout(()=>location.href='dashboard.html',350);
+  }catch{err.textContent='Cannot reach server';}
+  finally{b.classList.remove('loading');}
+}
+$('go').addEventListener('click',login);
+document.addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('eye').addEventListener('click',()=>{const p=$('p'),show=p.type==='password';p.type=show?'text':'password';$('eye').textContent=show?'🙈':'👁';$('eye').setAttribute('aria-label',show?'Hide password':'Show password');});
+document.querySelectorAll('.demo-chips a').forEach(a=>a.addEventListener('click',()=>{$('u').value=a.dataset.u;$('p').value='pass123';$('p').focus();}));
+</script></body></html>

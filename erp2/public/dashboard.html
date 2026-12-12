@@ -1,0 +1,204 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4f46e5">
+<title>College ERP | Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎓%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="app">
+  <aside>
+    <div class="logo">🎓 CampusERP</div>
+    <div id="menu"></div>
+    <div class="spacer"></div>
+    <button class="logout" id="logoutBtn">⎋ Logout</button>
+  </aside>
+  <div class="main-col">
+    <div class="top"><div class="tl"><div class="clg"><img class="clg-logo" src="jec-logo.png" alt="Jeppiaar Engineering College Logo"><div><b>JEPPIAAR ENGINEERING COLLEGE</b><small>Jeppiaar Nagar, Rajiv Gandhi Salai, Chennai - 600119</small><small>Autonomous Institution · Approved by AICTE · Affiliated to Anna University · NAAC 'A' Grade</small></div></div><div class="mt"><h3 id="title">Dashboard</h3><small class="date" id="today"></small></div></div>
+      <div class="user"><div class="ut">Welcome <b id="uname"></b><br><span id="ulabel">Emp. No.</span>: <b id="uno"></b><br>Last Login: <b id="ulast"></b></div><button class="avatar" id="av" aria-label="My profile"></button><button class="iconbtn mlogout" id="logoutBtn2" aria-label="Logout">⎋</button></div>
+    </div>
+    <div class="pagebar" id="pagebar"></div><main id="content"><div class="skeleton"></div></main>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const token=localStorage.getItem('token'); if(!token) location.replace('index.html');
+const SHORT={'All Departments':'Depts','Manage Deans/HODs':'Manage','Reports':'Reports','Announcements':'Notices','Academics Overview':'Academics','Manage HODs':'HODs','Exam Schedule':'Exams','My Department':'Dept','Manage Teachers':'Teachers','Timetable':'Timetable','Student List':'Students','My Classes':'Classes','Attendance':'Attendance','Marks Entry':'Marks','Students':'Students','My Profile':'Profile','Marks':'Marks',Home:'Home'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LEVEL={student:1,teacher:2,hod:3,dean:4,principal:5};
+const ICONS={'All Departments':'🏛️','Manage Deans/HODs':'👥','Reports':'📊','Announcements':'📢','Academics Overview':'📚',
+'Manage HODs':'👥','Exam Schedule':'📝','My Department':'🏢','Manage Teachers':'👩‍🏫','Timetable':'🗓️','Student List':'🎓',
+'My Classes':'🏫','Attendance':'✅','Marks Entry':'✏️','Students':'🎓','My Profile':'🙍','Marks':'💯'};
+// which roles each user-list menu item should show
+const FILTER={'Student':['student'],'Staff':['teacher','hod','dean']};
+Object.assign(ICONS,{'Notice Board':'📰','Student':'🎓','Fees':'💳','Exam - CIA':'📝','Exam - SEA':'🧾','Library':'📚','Staff':'👥','Profile':'🙍','Support':'🎧','Login History':'🕘'});
+Object.assign(SHORT,{'Notice Board':'Notices','Exam - CIA':'CIA','Exam - SEA':'SEA','Login History':'History','Student':'Students'});
+const PRIMARY=['Notice Board','Attendance','Exam - CIA','Profile'];
+const fmt=iso=>{const t=new Date(iso);if(isNaN(t))return '—';const p=n=>String(n).padStart(2,'0');return `${p(t.getDate())}-${p(t.getMonth()+1)}-${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`;};
+const USER_VIEWS=new Set([...Object.keys(FILTER),'All Departments']);
+let me,users=[],menuItems=[];
+
+async function api(url,opt={}){
+  try{
+    const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}});
+    if(r.status===401){logout();return{ok:false,data:{error:'Login required'}};}
+    return{ok:r.ok,data:await r.json().catch(()=>({}))};
+  }catch{return{ok:false,data:{error:'Cannot reach server'}};}
+}
+function logout(){localStorage.removeItem('token');location.replace('index.html');}
+function toast(m,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800);}
+function countUp(el,to){const t0=performance.now(),D=900,f=t=>{const p=Math.min(1,(t-t0)/D);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const roleLabel=r=>r==='hod'?'HOD':cap(r);
+
+(async()=>{
+  $('today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('logoutBtn').addEventListener('click',logout);
+  new MutationObserver(()=>$('pagebar').textContent=$('title').textContent).observe($('title'),{childList:true,characterData:true,subtree:true});$('logoutBtn2').addEventListener('click',logout);$('av').addEventListener('click',()=>openItem('Profile'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+  const m=await api('/api/me'); if(!m.ok) return; me=m.data;
+  $('uname').textContent=me.name; $('ulabel').textContent=me.role==='student'?'Reg. No.':'Emp. No.';$('uno').textContent=me.empNo;$('ulast').textContent=fmt(me.last); $('av').textContent=me.name.charAt(0).toUpperCase();
+  const d=await api('/api/dashboard'); menuItems=d.data.menu||[];
+  const menu=$('menu');
+  const mk=(label,icon,delay,fn)=>{const el=document.createElement('div');el.className='nav-item';el.style.animationDelay=delay+'s';el.dataset.m=label;
+    el.setAttribute('role','button');el.tabIndex=0;el.title=label;
+    el.innerHTML=`<span class="ni">${icon}</span><span class="nl">${esc(label)}</span><span class="ns">${esc(SHORT[label]||label)}</span>`;
+    el.addEventListener('click',fn);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});menu.appendChild(el);return el;};
+  mk('Home','🏠',0,()=>home()).classList.add('active');
+  menuItems.forEach((m,i)=>{const el=mk(m,ICONS[m]||'📁',(i+1)*.07,()=>openItem(m));if(!PRIMARY.includes(m))el.classList.add('nav-extra');});
+  if(me.role!=='student'){const r=await api('/api/users'); if(r.ok)users=r.data;}
+  home();
+})();
+
+function setActive(label){window.scrollTo(0,0);if(window.nprog)nprog();document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.m===label));}
+function count(role){return users.filter(u=>u.role===role).length;}
+function greet(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
+
+function home(){
+  setActive('Home'); $('title').textContent='Dashboard';
+  const isStu=me.role==='student';
+  const stats=isStu?[['📚','Courses',6],['✅','Attendance %',92],['💯','Avg Marks',78],['🔔','Notices',3]]
+    :[['👥','Total Users',users.length],['🎓','Students',count('student')],['👩‍🏫','Teachers',count('teacher')],['🏢','HODs',count('hod')]];
+  $('content').innerHTML=`<div class="view">
+    <div class="card welcome"><h2 style="margin:0;font-size:24px">${greet()}, ${esc(me.name)} <span class="wave">👋</span></h2>
+    <p>Signed in as <b>${esc(roleLabel(me.role))}</b>${me.department?' · '+esc(me.department)+' Department':''}</p></div>
+    <div class="grid">${stats.map(s=>`<div class="stat"><div class="ic">${s[0]}</div><b data-n="${s[2]}">0</b><span>${s[1]}</span></div>`).join('')}</div>
+    ${isStu?'<p class="note">Student figures shown above are sample data until the academic modules are connected.</p>':''}
+    <h2 class="sec">Main menu</h2>
+    <div class="tiles">${menuItems.map((m,i)=>`<button class="tile" data-m="${esc(m)}" style="animation-delay:${i*.04}s"><span class="ti">${ICONS[m]||'📁'}</span><span>${esc(m)}</span></button>`).join('')}<button class="tile out" id="tOut"><span class="ti">⏻</span><span>Log Out</span></button></div>
+    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div></div>`;
+  document.querySelectorAll('[data-n]').forEach(e=>countUp(e,+e.dataset.n));
+  document.querySelectorAll('.tile[data-m]').forEach(b=>b.addEventListener('click',()=>openItem(b.dataset.m)));$('tOut').addEventListener('click',logout);
+}
+
+function openItem(m){
+  setActive(m); $('title').textContent=m;
+  if(m==='My Profile'||m==='Profile') return profile();
+  if(m==='Login History') return history();
+  if(m==='Student'&&me.role!=='student') return studentsView();
+  if(USER_VIEWS.has(m)&&me.role!=='student') return showUsers(m);
+  $('content').innerHTML=`<div class="view card soon"><div class="big">🚧</div><h2 style="margin-top:12px">${esc(m)}</h2>
+    <p>This module is under construction. Add your logic here.</p></div>`;
+}
+
+async function history(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/history');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Something went wrong')}</h2></div>`;return;}
+  const dev=a=>/Mobile|Android|iPhone/i.test(a)?'📱 Mobile':'💻 PC';
+  const rows=r.data.map(h=>`<tr><td>${esc(fmt(h.at))}</td><td>${esc(h.ip||'-')}</td><td>${dev(h.agent||'')}</td></tr>`).join('');
+  const cards=r.data.map(h=>`<div class="uc"><div class="ub"><b>${esc(fmt(h.at))}</b><small>${esc(h.ip||'-')}</small></div><span class="badge">${dev(h.agent||'')}</span></div>`).join('');
+  $('content').innerHTML=`<div class="view"><div class="card"><div class="cardhead"><h2>Login History <span class="count">${r.data.length}</span></h2></div><div class="tw"><table><thead><tr><th>Date &amp; Time</th><th>IP address</th><th>Device</th></tr></thead><tbody>${rows}</tbody></table></div><div class="ulist">${cards}</div></div></div>`;
+}
+
+const YR={2:'II',3:'III',4:'IV'};
+const tel=v=>v?`<a href="tel:${esc(v)}">${esc(v)}</a>`:'—';
+function kvRows(s){return [['Class',`${YR[s.year]||s.year} CSE ${esc(s.section)}`],['DOB',esc(s.dob||'—')],['Phone',tel(s.phone)],['Email',s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:'—'],
+  ['Father',tel(s.father_phone)],['Mother',tel(s.mother_phone)],['Guardian',tel(s.guardian_phone)],['Hostel / Day scholar / PG',esc(s.stay||'—')]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');}
+let studs=[];
+async function studentsView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/students');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Something went wrong')}</h2></div>`;return;}
+  studs=r.data;
+  $('content').innerHTML=`<div class="view"><div class="card"><div class="cardhead"><h2>Students <span class="count" id="sc"></span></h2>
+    <div class="filters"><select id="fy"><option value="">All years</option>${[2,3,4].map(y=>`<option value="${y}">${YR[y]} year</option>`).join('')}</select>
+    <select id="fs"><option value="">All sections</option><option>A</option><option>B</option><option>C</option></select>
+    <input id="search" class="search" placeholder="🔍 Name or Reg No"></div></div>
+    <div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Class</th><th>Phone</th><th>Stay</th></tr></thead><tbody id="tb"></tbody></table></div><div class="ulist" id="ul"></div></div></div>`;
+  const draw=()=>{const q=$('search').value.toLowerCase().trim(),y=$('fy').value,s=$('fs').value;
+    const f=studs.filter(x=>(!y||x.year==y)&&(!s||x.section===s)&&(!q||(x.name+' '+x.reg_no).toLowerCase().includes(q)));
+    $('sc').textContent=f.length;
+    $('tb').innerHTML=f.length?f.map(x=>`<tr class="clk" data-i="${x.id}"><td>${esc(x.reg_no)}</td><td><b>${esc(x.name)}</b></td><td>${YR[x.year]} CSE ${esc(x.section)}</td><td>${esc(x.phone||'-')}</td><td>${esc(x.stay||'-')}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No students found</td></tr>';
+    $('ul').innerHTML=f.length?f.map(x=>`<div class="uc clk" data-i="${x.id}"><div class="avatar">${esc(x.name.charAt(0))}</div><div class="ub"><b>${esc(x.name)}</b><small>${esc(x.reg_no)} · ${YR[x.year]} ${esc(x.section)}</small></div><span class="badge student">${esc(x.stay||'—')}</span></div>`).join(''):'<div class="empty">No students found</div>';};
+  ['search','fy','fs'].forEach(i=>$(i).addEventListener('input',draw));
+  $('content').onclick=e=>{const el=e.target.closest('.clk');if(el)studentDetail(studs.find(x=>x.id==el.dataset.i));};
+  draw();
+}
+function studentDetail(s){
+  if(!s)return; closeModal();
+  const m=document.createElement('div');m.className='modal';m.id='modal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="mh"><h2>${esc(s.name)}</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+    <table class="kv"><tr><th>Reg No</th><td>${esc(s.reg_no)}</td></tr>${kvRows(s)}</table></div>`;
+  document.body.appendChild(m);document.body.classList.add('lock');
+  m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});$('mx').addEventListener('click',closeModal);
+}
+
+function profile(){
+  $('content').innerHTML=`<div class="view card"><div class="prof"><div class="avatar big-av">${esc(me.name.charAt(0).toUpperCase())}</div>
+    <div><h2 style="margin:0 0 4px">${esc(me.name)}</h2><span class="badge ${esc(me.role)}">${esc(roleLabel(me.role))}</span></div></div>
+    <table class="kv" id="kvt"><tr><th>Role</th><td>${esc(roleLabel(me.role))}</td></tr><tr><th>${me.role==='student'?'Reg. No.':'Emp. No.'}</th><td>${esc(me.empNo)}</td></tr><tr><th>Last Login</th><td>${esc(fmt(me.last))}</td></tr><tr><th>Department</th><td>${esc(me.department||'—')}</td></tr></table><button class="btn only-m" style="margin-top:18px;background:#fee2e2;color:#b91c1c" onclick="logout()">⎋ Logout</button></div>`;
+  if(me.role==='student')api('/api/profile').then(r=>{if(r.ok&&r.data)$('kvt').tBodies[0].insertAdjacentHTML('beforeend',kvRows(r.data));});
+}
+
+async function showUsers(t){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/users');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Something went wrong')}</h2></div>`;return;}
+  users=r.data;
+  const roles=FILTER[t]; const list=roles?users.filter(u=>roles.includes(u.role)):users;
+  const rows=arr=>arr.length?arr.map((u,i)=>`<tr style="animation-delay:${Math.min(i,12)*.04}s"><td><b>${esc(u.name)}</b></td><td>${esc(u.username)}</td><td><span class="badge ${esc(u.role)}">${esc(roleLabel(u.role))}</span></td><td>${esc(u.department||'-')}</td></tr>`).join('')
+    :'<tr><td colspan="4" class="empty">No users found</td></tr>';
+  const cards=arr=>arr.length?arr.map(u=>`<div class="uc"><div class="avatar">${esc(u.name.charAt(0).toUpperCase())}</div><div class="ub"><b>${esc(u.name)}</b><small>@${esc(u.username)} · ${esc(u.department||'—')}</small></div><span class="badge ${esc(u.role)}">${esc(roleLabel(u.role))}</span></div>`).join('')
+    :'<div class="empty">No users found</div>';
+  const canAdd=['principal','dean','hod'].includes(me.role);
+  const allowed=Object.keys(LEVEL).filter(r=>LEVEL[r]<LEVEL[me.role]);
+  const pre=(roles||[]).find(r=>allowed.includes(r))||allowed[0];
+  $('content').innerHTML=`<div class="view"><div class="card"><div class="cardhead"><h2>${esc(t)} <span class="count">${list.length}</span></h2>
+    <input id="search" class="search" placeholder="🔍 Search users">${canAdd?'<button class="btn btn-sm fab" id="openAdd">＋ Add user</button>':''}</div>
+    <div class="tw"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th></tr></thead><tbody id="tb">${rows(list)}</tbody></table></div>
+    <div class="ulist" id="ul">${cards(list)}</div></div></div>`;
+  $('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();
+    const f=list.filter(u=>[u.name,u.username,u.department,u.role].join(' ').toLowerCase().includes(q));$('tb').innerHTML=rows(f);$('ul').innerHTML=cards(f);});
+  if(canAdd)$('openAdd').addEventListener('click',()=>openAdd(t,allowed,pre));
+}
+
+function closeModal(){const m=$('modal');if(m)m.remove();document.body.classList.remove('lock');}
+function openAdd(t,allowed,pre){
+  closeModal();
+  const m=document.createElement('div');m.className='modal';m.id='modal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="grab"></div>
+    <div class="mh"><h2 id="mt">➕ Add new user</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+    <div class="row2">
+    <div class="field"><label for="nn">Full name</label><input id="nn"></div><div class="field"><label for="nu">Username</label><input id="nu" autocapitalize="none"></div>
+    <div class="field"><label for="np">Password <small>(min 6 characters)</small></label><input id="np" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="nr">Role</label><select id="nr">${allowed.map(r=>`<option value="${r}"${r===pre?' selected':''}>${roleLabel(r)}</option>`).join('')}</select></div>
+    <div class="field"><label for="nd">Department</label><input id="nd" placeholder="e.g. CSE"${me.role==='hod'?` value="${esc(me.department)}" disabled`:''}></div></div>
+    <div class="err" id="e2" role="alert"></div>
+    <div class="mf"><button class="btn btn-ghost btn-sm" id="mc" type="button">Cancel</button><button class="btn btn-sm" id="addBtn"><span class="spinner"></span><span>Create user</span></button></div></div>`;
+  document.body.appendChild(m);document.body.classList.add('lock');
+  m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});
+  $('mx').addEventListener('click',closeModal);$('mc').addEventListener('click',closeModal);
+  $('addBtn').addEventListener('click',()=>addUser(t));
+  m.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')$('addBtn').click()}));
+  if(matchMedia('(hover:hover)').matches)$('nn').focus();
+}
+
+async function addUser(t){
+  const btn=$('addBtn'),e2=$('e2'); e2.textContent='';
+  const body={name:$('nn').value.trim(),username:$('nu').value.trim(),password:$('np').value,role:$('nr').value,department:$('nd').value.trim()};
+  if(!body.name||!body.username||!body.password){e2.textContent='Name, username and password are required';return;}
+  if(btn.classList.contains('loading'))return;
+  btn.classList.add('loading');
+  const r=await api('/api/users',{method:'POST',body:JSON.stringify(body)});
+  btn.classList.remove('loading');
+  if(!r.ok){e2.textContent=r.data.error||'Could not create user';toast('❌ '+(r.data.error||'Could not create user'),true);return;}
+  closeModal();toast('✅ User created successfully'); showUsers(t);
+}
+</script><script src="fx.js"></script></body></html>
