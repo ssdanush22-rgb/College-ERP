@@ -62,7 +62,11 @@ const roleLabel=r=>r==='hod'?'HOD':cap(r);
     el.addEventListener('click',fn);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});menu.appendChild(el);return el;};
   mk('Home','🏠',0,()=>home()).classList.add('active');
   menuItems.forEach((m,i)=>{const el=mk(m,ICONS[m]||'📁',(i+1)*.07,()=>openItem(m));if(!PRIMARY.includes(m))el.classList.add('nav-extra');});
-  if(me.role!=='student'){const r=await api('/api/users'); if(r.ok)users=r.data;}
+  if(me.role!=='student'){
+    const [r, sr] = await Promise.all([api('/api/users'), api('/api/students')]);
+    if(r.ok)users=r.data;
+    if(sr.ok)studs=sr.data;
+  }
   home();
 })();
 
@@ -80,11 +84,13 @@ function home(){
     <p>Signed in as <b>${esc(roleLabel(me.role))}</b>${me.department?' · '+esc(me.department)+' Department':''}</p></div>
     <div class="grid">${stats.map(s=>`<div class="stat"><div class="ic">${s[0]}</div><b data-n="${s[2]}">0</b><span>${s[1]}</span></div>`).join('')}</div>
     ${isStu?'<p class="note">Student figures shown above are sample data until the academic modules are connected.</p>':''}
+    <div id="campus3dMount"></div>
     <h2 class="sec">Main menu</h2>
     <div class="tiles">${menuItems.map((m,i)=>`<button class="tile" data-m="${esc(m)}" style="animation-delay:${i*.04}s"><span class="ti">${ICONS[m]||'📁'}</span><span>${esc(m)}</span></button>`).join('')}<button class="tile out" id="tOut"><span class="ti">⏻</span><span>Log Out</span></button></div>
     <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div></div>`;
   document.querySelectorAll('[data-n]').forEach(e=>countUp(e,+e.dataset.n));
   document.querySelectorAll('.tile[data-m]').forEach(b=>b.addEventListener('click',()=>openItem(b.dataset.m)));$('tOut').addEventListener('click',logout);
+  if(window.mountCampus3D)window.mountCampus3D($('campus3dMount'),{role:me.role,students:studs,users});
 }
 
 function openItem(m){
@@ -108,7 +114,7 @@ async function history(){
 }
 
 const YR={2:'II',3:'III',4:'IV'};
-const tel=v=>v?`<a href="tel:${esc(v)}">${esc(v)}</a>`:'—';
+const tel=v=>{const s=String(v||'').trim();if(!s||/^(nil|-|na|n\/a)$/i.test(s))return '—';const parts=s.split(/[\/,]/).map(p=>p.trim()).filter(Boolean);if(!parts.length)return '—';return parts.map(p=>{const clean=p.replace(/[^+\d]/g,'');return clean.length>=7?`<a href="tel:${esc(clean)}">${esc(p)}</a>`:esc(p);}).join(' / ');};
 function kvRows(s){return [['Class',`${YR[s.year]||s.year} CSE ${esc(s.section)}`],['DOB',esc(s.dob||'—')],['Phone',tel(s.phone)],['Email',s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:'—'],
   ['Father',tel(s.father_phone)],['Mother',tel(s.mother_phone)],['Guardian',tel(s.guardian_phone)],['Hostel / Day scholar / PG',esc(s.stay||'—')]].map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');}
 let studs=[];
@@ -201,4 +207,4 @@ async function addUser(t){
   if(!r.ok){e2.textContent=r.data.error||'Could not create user';toast('❌ '+(r.data.error||'Could not create user'),true);return;}
   closeModal();toast('✅ User created successfully'); showUsers(t);
 }
-</script><script src="fx.js"></script></body></html>
+</script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>
