@@ -1,7 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4f46e5">
 <title>College ERP | Dashboard</title>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<link rel="stylesheet" href="style.css"></head><body>
+<script>try{var sk=sessionStorage.getItem('skipIntroOnce');if(sk)sessionStorage.removeItem('skipIntroOnce');if(!sk&&!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},3500)}}catch(e){}</script>
+<link rel="stylesheet" href="style.css?v=19"></head><body>
 <div class="app">
   <aside>
     <div class="logo">🎓 CampusERP</div>
@@ -14,6 +15,15 @@
       <div class="user"><div class="ut">Welcome <b id="uname"></b><br><span id="ulabel">Emp. No.</span>: <b id="uno"></b><br>Last Login: <b id="ulast"></b></div><button class="avatar" id="av" aria-label="My profile"></button><button class="iconbtn mlogout" id="logoutBtn2" aria-label="Logout"><svg class="ic-out" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div>
     </div>
     <div class="pagebar" id="pagebar"></div><main id="content"><div class="skeleton"></div></main>
+    <footer class="dash-footer">
+      <div class="builder-credit">
+        <span>Built by <b>S S Danush</b></span>
+        <a class="gh-link" href="https://github.com/ssdanush22-rgb" target="_blank" rel="noopener noreferrer" aria-label="Visit S S Danush on GitHub">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11.04 11.04 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </footer>
   </div>
 </div>
 <script>
@@ -87,8 +97,7 @@ function home(){
     <div id="campus3dMount"></div>
     <h2 class="sec">Main menu</h2>
     <div class="tiles">${menuItems.map((m,i)=>`<button class="tile" data-m="${esc(m)}" style="animation-delay:${i*.04}s"><span class="ti">${ICONS[m]||'📁'}</span><span>${esc(m)}</span></button>`).join('')}<button class="tile out" id="tOut"><span class="ti"><svg class="ic-out" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span><span>Log Out</span></button></div>
-    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div>
-    <div class="card pwa-dash-card"><div data-pwa-area></div></div></div>`;
+    <div class="card tips"><h2>Quick tips</h2><p style="color:var(--muted);line-height:1.7">Use the menu to open your modules. Your access is limited to what your role allows.</p></div></div>`;
   document.querySelectorAll('[data-n]').forEach(e=>countUp(e,+e.dataset.n));
   document.querySelectorAll('.tile[data-m]').forEach(b=>b.addEventListener('click',()=>openItem(b.dataset.m)));$('tOut').addEventListener('click',logout);
   if(window.mountCampus3D)window.mountCampus3D($('campus3dMount'),{role:me.role,students:studs,users});
@@ -98,10 +107,661 @@ function openItem(m){
   setActive(m); $('title').textContent=m;
   if(m==='My Profile'||m==='Profile') return profile();
   if(m==='Login History') return history();
+  if(m==='Fees') return feesView();
+  if(m==='Attendance') return me.role==='student'?studentAttendanceView():attendanceView();
+  if(m==='Exam - CIA') return me.role==='student'?studentCiaView():ciaView();
   if(m==='Student'&&me.role!=='student') return studentsView();
   if(USER_VIEWS.has(m)&&me.role!=='student') return showUsers(m);
   $('content').innerHTML=`<div class="view card soon"><div class="big">🚧</div><h2 style="margin-top:12px">${esc(m)}</h2>
     <p>This module is under construction. Add your logic here.</p></div>`;
+}
+
+async function studentCiaView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/cia/my');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Could not load CIA marks')}</h2></div>`;return;}
+  const rows=r.data||[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Exam - CIA')}
+    <div class="fees-body">${rows.length?`
+      <div class="tw"><table><thead><tr><th>Exam</th><th>Subject</th><th>Activity</th><th>Retest</th><th>Max</th><th>Status</th><th>Remarks</th></tr></thead>
+        <tbody>${rows.map(x=>{const best=Math.max(x.activity_mark??-1,x.retest_mark??-1);const st=x.activity_mark===null?'Incomplete':(best>=25?'Pass':'Retest');
+          return `<tr><td><b>${esc(x.exam_type)}</b></td><td>${esc(x.subject)}</td><td>${x.activity_mark??'—'}</td><td>${x.retest_mark??'—'}</td><td>${x.max_mark}</td>
+            <td><span class="badge ${st==='Pass'?'paid':'pending'}">${st}</span></td><td>${esc(x.remarks||'—')}</td></tr>`;}).join('')}</tbody></table></div>
+      <div class="ulist">${rows.map(x=>{const best=Math.max(x.activity_mark??-1,x.retest_mark??-1);const st=x.activity_mark===null?'Incomplete':(best>=25?'Pass':'Retest');
+        return `<div class="uc"><div class="ub"><b>${esc(x.subject)} (${esc(x.exam_type)})</b><small>Activity: ${x.activity_mark??'—'} / ${x.max_mark}${x.retest_mark!==null?' · Retest: '+x.retest_mark:''}</small></div>
+          <span class="badge ${st==='Pass'?'paid':'pending'}">${st}</span></div>`;}).join('')}</div>`
+      :'<p class="empty">No CIA marks published yet.</p>'}
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',home);
+  $('feesHome').addEventListener('click',home);
+}
+
+const CIA_MODULES=[
+  {id:'activity',label:'Activity Mark Entry',sub:'Enter CIA activity marks',color:'#0284c7,#38bdf8',svg:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>'},
+  {id:'retest',label:'Retest Mark Entry',sub:'Enter CIA retest scores',color:'#92400e,#d97706',svg:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m8 11 2-2 2 2 4-4"/>'},
+  {id:'view',label:'View Activity Mark',sub:'Inspect class-wise CIA marks',color:'#059669,#34d399',svg:'<circle cx="10" cy="10" r="6"/><path d="m21 21-4.35-4.35"/><path d="m8 10 1.5 1.5L13 8"/>'},
+  {id:'incomplete',label:'Incomplete Activity Mark',sub:'Students with pending marks',color:'#dc2626,#fb7185',svg:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><circle cx="15" cy="15" r="4"/><path d="m13.5 13.5 3 3m0-3-3 3"/>'},
+  {id:'performance',label:'CIA Performance',sub:'Pass % & cohort analytics',color:'#65a30d,#84cc16',svg:'<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/>'}
+];
+function ciaView(){
+  if(me.role==='student') return studentCiaView();
+  $('title').textContent='Exam - CIA';
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">
+    ${feesBar('Exam - CIA')}
+    <div class="att-grid">
+      ${CIA_MODULES.map(m=>`<button type="button" class="att-card qa" data-cia="${m.id}">
+        <span class="att-ico" style="background:linear-gradient(135deg,${m.color})" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+        </span>
+        <span class="att-lbl"><b>${esc(m.label)}</b><small>${esc(m.sub)}</small></span>
+      </button>`).join('')}
+    </div>
+  </div></div>`;
+  $('feesBack').addEventListener('click',home);
+  $('feesHome').addEventListener('click',home);
+  document.querySelectorAll('[data-cia]').forEach(b=>b.addEventListener('click',()=>openCiaModule(b.dataset.cia)));
+}
+function openCiaModule(id){
+  if(me.role==='student') return studentCiaView();
+  if(id==='activity') return ciaEntryView('activity','Activity Mark Entry');
+  if(id==='retest') return ciaEntryView('retest','Retest Mark Entry');
+  if(id==='view') return ciaListView('all','View Activity Mark');
+  if(id==='incomplete') return ciaListView('incomplete','Incomplete Activity Mark');
+  if(id==='performance') return ciaPerfView();
+}
+
+async function ciaEntryView(mode,label){
+  const SUBJ={2:['CS3301 · Data Structures','CS3491 · AI & ML'],3:['CS3501 · Operating Systems','CS3691 · Embedded Systems & IoT'],4:['CS3701 · Compiler Design','CS3711 · Project Work']};
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Exam - CIA · '+label)}
+    <div class="fees-body">
+      <div class="att-controls">
+        <div class="field"><label>Year</label><select id="cy"><option value="2">II Year</option><option value="3">III Year</option><option value="4" selected>IV Year</option></select></div>
+        <div class="field"><label>Section</label><select id="cs"><option>A</option><option>B</option><option>C</option></select></div>
+        <div class="field"><label>Exam</label><select id="ce"><option>CIA 1</option><option>CIA 2</option><option>CIA 3</option></select></div>
+        <div class="field"><label>Subject</label><select id="csub"></select></div>
+      </div>
+      <div class="fees-summary" style="margin-bottom:14px">
+        <div class="fees-pill"><span>Students</span><b id="cCount">0</b></div>
+        <div class="fees-pill"><span>Max Mark</span><b>50</b></div>
+        <button type="button" class="btn btn-sm" id="cSave"><span class="spinner"></span><span>Save Marks</span></button>
+      </div>
+      <div id="cList"><div class="skeleton"></div></div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',ciaView);
+  $('feesHome').addEventListener('click',home);
+  const fillSubj=()=>{const y=$('cy').value;$('csub').innerHTML=(SUBJ[y]||SUBJ[4]).map(s=>`<option>${esc(s)}</option>`).join('');};
+  fillSubj();
+  let rows=[];
+  const draw=()=>{
+    $('cCount').textContent=rows.length;
+    if(!rows.length){$('cList').innerHTML='<div class="empty">No students in this class/section</div>';return;}
+    const isRet=mode==='retest';
+    $('cList').innerHTML=`<div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Activity (50)</th>${isRet?'<th>Retest (50)</th>':''}<th>Remarks</th></tr></thead><tbody>
+      ${rows.map((r,i)=>`<tr><td>${esc(r.reg_no)}</td><td><b>${esc(r.name)}</b></td>
+        <td><input class="cia-in" type="number" min="0" max="50" data-i="${i}" data-f="activityMark" value="${r.activity_mark??''}" placeholder="0-50"${isRet?' disabled':''}></td>
+        ${isRet?`<td><input class="cia-in" type="number" min="0" max="50" data-i="${i}" data-f="retestMark" value="${r.retest_mark??''}" placeholder="0-50"></td>`:''}
+        <td><input type="text" data-i="${i}" data-f="remarks" value="${esc(r.remarks)}" placeholder="Optional remarks"></td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${rows.map((r,i)=>`<div class="uc"><div class="ub"><b>${esc(r.name)}</b><small>${esc(r.reg_no)} · Act: ${r.activity_mark??'—'}</small></div>
+        <input class="cia-in" style="width:76px;flex:none" type="number" min="0" max="50" data-i="${i}" data-f="${isRet?'retestMark':'activityMark'}" value="${isRet?(r.retest_mark??''):(r.activity_mark??'')}" placeholder="0-50"></div>`).join('')}</div>`;
+    $('cList').querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{
+      const item=rows[+inp.dataset.i];if(!item)return;
+      if(inp.dataset.f==='activityMark') item.activity_mark=inp.value===''?null:+inp.value;
+      else if(inp.dataset.f==='retestMark') item.retest_mark=inp.value===''?null:+inp.value;
+      else item.remarks=inp.value;
+    }));
+  };
+  const load=async()=>{
+    $('cList').innerHTML='<div class="skeleton"></div>';
+    const q=new URLSearchParams({year:$('cy').value,section:$('cs').value,exam:$('ce').value,subject:$('csub').value});
+    const r=await api('/api/cia/sheet?'+q.toString());
+    if(!r.ok){$('cList').innerHTML=`<div class="empty">${esc(r.data.error||'Failed to load')}</div>`;return;}
+    rows=r.data.rows||[];draw();
+  };
+  $('cy').addEventListener('change',()=>{fillSubj();load();});
+  ['cs','ce','csub'].forEach(id=>$(id).addEventListener('change',load));
+  $('cSave').addEventListener('click',async()=>{
+    if(!rows.length)return;
+    const btn=$('cSave');btn.classList.add('loading');
+    const r=await api('/api/cia/save',{method:'POST',body:JSON.stringify({
+      examType:$('ce').value,subject:$('csub').value,
+      entries:rows.map(x=>({ciaId:x.cia_id,studentId:x.student_id,regNo:x.reg_no,year:x.year,section:x.section,activityMark:x.activity_mark,retestMark:x.retest_mark,remarks:x.remarks}))
+    })});
+    btn.classList.remove('loading');
+    if(!r.ok){toast('❌ '+(r.data.error||'Failed to save'),true);return;}
+    toast('✅ Saved marks for '+r.data.count+' students');load();
+  });
+  load();
+}
+
+async function ciaListView(mode,label){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/cia/marks?mode='+mode);
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Failed to load CIA marks')}</h2></div>`;return;}
+  const all=r.data||[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Exam - CIA · '+label)}
+    <div class="fees-body">
+      <div class="cardhead"><h2>${esc(label)} <span class="count" id="clc"></span></h2>
+        <div class="filters">
+          <select id="cly"><option value="">All years</option>${[2,3,4].map(y=>`<option value="${y}">${YR[y]} year</option>`).join('')}</select>
+          <select id="cls"><option value="">All sections</option><option>A</option><option>B</option><option>C</option></select>
+          <input id="clSearch" class="search" placeholder="🔍 Name or Reg No">
+        </div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Class</th><th>Subject</th><th>Activity</th><th>Retest</th><th>Status</th><th>Action</th></tr></thead><tbody id="cltb"></tbody></table></div>
+      <div class="ulist" id="clul"></div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',ciaView);
+  $('feesHome').addEventListener('click',home);
+  const draw=()=>{
+    const q=$('clSearch').value.toLowerCase().trim(),y=$('cly').value,s=$('cls').value;
+    const f=all.filter(x=>(!y||x.year==y)&&(!s||x.section===s)&&(!q||(x.name+' '+x.reg_no+' '+x.subject).toLowerCase().includes(q)));
+    $('clc').textContent=f.length;
+    const stOf=x=>{if(x.activity_mark===null)return'Incomplete';const best=Math.max(x.activity_mark,x.retest_mark??0);return best>=25?'Pass':'Retest';};
+    $('cltb').innerHTML=f.length?f.map(x=>{const st=stOf(x);return`<tr><td>${esc(x.reg_no)}</td><td><b>${esc(x.name)}</b></td><td>${YR[x.year]||x.year} CSE ${esc(x.section)}</td>
+      <td>${esc(x.subject)}</td><td>${x.activity_mark??'—'} / ${x.max_mark}</td><td>${x.retest_mark??'—'}</td>
+      <td><span class="badge ${st==='Pass'?'paid':'pending'}">${st}</span></td>
+      <td><button type="button" class="linkbtn cedit" data-id="${x.id}">Edit</button></td></tr>`;}).join(''):'<tr><td colspan="8" class="empty">No matching records</td></tr>';
+    $('clul').innerHTML=f.length?f.map(x=>{const st=stOf(x);return`<div class="uc cedit" data-id="${x.id}" style="cursor:pointer">
+      <div class="avatar">${esc(x.name.charAt(0))}</div>
+      <div class="ub"><b>${esc(x.name)}</b><small>${esc(x.reg_no)} · ${YR[x.year]||x.year} ${esc(x.section)} · Act: ${x.activity_mark??'—'}${x.retest_mark!==null?' · Ret: '+x.retest_mark:''}</small></div>
+      <span class="badge ${st==='Pass'?'paid':'pending'}">${st}</span></div>`;}).join(''):'<div class="empty">No matching records</div>';
+  };
+  ['clSearch','cly','cls'].forEach(i=>$(i).addEventListener('input',draw));
+  $('content').onclick=e=>{
+    const el=e.target.closest('.cedit');if(!el)return;
+    const item=all.find(x=>x.id==el.dataset.id);if(!item)return;
+    closeModal();
+    const m=document.createElement('div');m.className='modal';m.id='modal';
+    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
+      <div class="mh"><h2>✏️ Update CIA · ${esc(item.name)}</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+      <p class="note2" style="margin-bottom:12px">${esc(item.reg_no)} · ${esc(item.subject)} (${esc(item.exam_type)})</p>
+      <div class="row2">
+        <div class="field"><label>Activity Mark (0-50)</label><input id="cmAct" type="number" min="0" max="50" value="${item.activity_mark??''}"></div>
+        <div class="field"><label>Retest Mark (0-50)</label><input id="cmRet" type="number" min="0" max="50" value="${item.retest_mark??''}"></div>
+        <div class="field"><label>Remarks</label><input id="cmRem" value="${esc(item.remarks||'')}"></div>
+      </div>
+      <div class="err" id="cme" role="alert"></div>
+      <div class="mf"><button type="button" class="btn btn-ghost btn-sm" id="cmc">Cancel</button><button type="button" class="btn btn-sm" id="cmsave">Save</button></div></div>`;
+    document.body.appendChild(m);document.body.classList.add('lock');
+    m.addEventListener('mousedown',ev=>{if(ev.target===m)closeModal()});$('mx').addEventListener('click',closeModal);$('cmc').addEventListener('click',closeModal);
+    $('cmsave').addEventListener('click',async()=>{
+      const res=await api('/api/cia/save',{method:'POST',body:JSON.stringify({entries:[{ciaId:item.id,studentId:item.student_id,regNo:item.reg_no,year:item.year,section:item.section,subject:item.subject,examType:item.exam_type,activityMark:$('cmAct').value,retestMark:$('cmRet').value,remarks:$('cmRem').value}]})});
+      if(!res.ok){$('cme').textContent=res.data.error||'Failed to save';return;}
+      closeModal();toast('✅ CIA mark updated');ciaListView(mode,label);
+    });
+  };
+  draw();
+}
+
+async function ciaPerfView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/cia/performance');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Failed to load performance')}</h2></div>`;return;}
+  const p=r.data;
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Exam - CIA · CIA Performance')}
+    <div class="fees-body">
+      <div class="grid">
+        <div class="stat"><div class="ic">📈</div><b>${p.passPct}%</b><span>Overall Pass Rate</span></div>
+        <div class="stat"><div class="ic">⭐</div><b>${p.avg} / 50</b><span>Average Score</span></div>
+        <div class="stat"><div class="ic">🏆</div><b>${p.highest} / 50</b><span>Highest Score</span></div>
+        <div class="stat"><div class="ic">⏳</div><b>${p.incomplete}</b><span>Incomplete Marks</span></div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Class</th><th>Total Students</th><th>Incomplete</th><th>Average (50)</th><th>Pass %</th></tr></thead>
+        <tbody>${(p.byYear||[]).map(y=>`<tr><td><b>${YR[y.year]||y.year} Year CSE</b></td><td>${y.total}</td><td>${y.incomplete}</td><td>${y.avg}</td>
+          <td><span class="badge ${y.passPct>=75?'paid':'pending'}">${y.passPct}%</span></td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${(p.byYear||[]).map(y=>`<div class="uc"><div class="ub"><b>${YR[y.year]||y.year} Year CSE</b><small>${y.total} students · Avg ${y.avg}/50 · Incomplete ${y.incomplete}</small></div>
+        <span class="badge ${y.passPct>=75?'paid':'pending'}">${y.passPct}%</span></div>`).join('')}</div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',ciaView);
+  $('feesHome').addEventListener('click',home);
+}
+
+async function studentAttendanceView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/my');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Could not load attendance')}</h2></div>`;return;}
+  const a=r.data;
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance')}
+    <div class="fees-body">${a?`
+      <div class="grid">
+        <div class="stat"><div class="ic">✅</div><b>${a.pct}%</b><span>Overall Attendance</span></div>
+        <div class="stat"><div class="ic">🏫</div><b>${a.present}</b><span>Classes Attended</span></div>
+        <div class="stat"><div class="ic">📅</div><b>${a.total}</b><span>Total Sessions</span></div>
+        <div class="stat"><div class="ic">🎓</div><b>${YR[a.year]||a.year} CSE ${esc(a.section)}</b><span>Class</span></div>
+      </div>
+      <table class="kv">
+        <tr><th>Register No.</th><td>${esc(a.regNo)}</td></tr>
+        <tr><th>Eligibility Status</th><td><span class="badge ${a.pct>=75?'paid':'pending'}">${a.pct>=75?'Eligible (≥ 75%)':'Shortage (< 75%)'}</span></td></tr>
+      </table>`:'<p class="empty">No attendance records found.</p>'}
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',home);
+  $('feesHome').addEventListener('click',home);
+}
+
+const ATT_MODULES=[
+  {id:'entry',label:'Attendance Entry',sub:'Mark daily class attendance',color:'#2563eb,#38a1ff',svg:'<path d="M16 11V5a2 2 0 1 0-4 0v6"/><path d="M12 11V4a2 2 0 1 0-4 0v8"/><path d="M8 12V6a2 2 0 1 0-4 0v8a6 6 0 0 0 6 6h2a6 6 0 0 0 6-6v-3a2 2 0 1 0-4 0"/>'},
+  {id:'elective',label:'Elective Attendance',sub:'Elective course roll call',color:'#7c3aed,#ec4899',svg:'<path d="M22 10v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2z"/><path d="m9 13 3-1.5L15 13l-3 1.5z"/>'},
+  {id:'substitution',label:'Substitution',sub:'Swap & assign class staff',color:'#d97706,#f59e0b',svg:'<path d="m17 3 4 4-4 4"/><path d="M21 7H9"/><path d="m7 21-4-4 4-4"/><path d="M3 17h12"/>'},
+  {id:'special',label:'Special Attendance',sub:'OD, lab & special sessions',color:'#0f172a,#334155',svg:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><path d="m12 10 1.2 2.4 2.6.4-1.9 1.8.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z"/>'},
+  {id:'timetable',label:'Staff Time Table',sub:'Weekly class schedule',color:'#0284c7,#38bdf8',svg:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="15" cy="16" r="3"/><path d="M15 14.5V16l1 1"/>'},
+  {id:'syllabus',label:'Syllabus',sub:'Unit coverage & topics',color:'#0891b2,#22d3ee',svg:'<path d="M4 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 10h10M6 14h7"/>'},
+  {id:'holiday',label:'Holiday',sub:'Academic holiday calendar',color:'#e11d48,#fb7185',svg:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="M9 16h6"/>'},
+  {id:'reports',label:'Reports',sub:'Student attendance reports',color:'#059669,#34d399',svg:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h6M9 17h4"/>'}
+];
+function attendanceView(){
+  if(me.role==='student') return studentAttendanceView();
+  $('title').textContent='Attendance';
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">
+    ${feesBar('Attendance')}
+    <div class="att-grid">
+      ${ATT_MODULES.map(m=>`<button type="button" class="att-card qa" data-att="${m.id}">
+        <span class="att-ico" style="background:linear-gradient(135deg,${m.color})" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+        </span>
+        <span class="att-lbl"><b>${esc(m.label)}</b><small>${esc(m.sub)}</small></span>
+      </button>`).join('')}
+    </div>
+  </div></div>`;
+  $('feesBack').addEventListener('click',home);
+  $('feesHome').addEventListener('click',home);
+  document.querySelectorAll('[data-att]').forEach(b=>b.addEventListener('click',()=>openAttModule(b.dataset.att)));
+}
+function openAttModule(id){
+  if(me.role==='student') return studentAttendanceView();
+  if(id==='entry') return attEntryView('regular','Attendance Entry');
+  if(id==='elective') return attEntryView('elective','Elective Attendance');
+  if(id==='special') return attEntryView('special','Special Attendance');
+  if(id==='substitution') return attSubView();
+  if(id==='timetable') return attTimetableView();
+  if(id==='syllabus') return attSyllabusView();
+  if(id==='holiday') return attHolidayView();
+  if(id==='reports') return attReportsView();
+}
+
+async function attEntryView(type,label){
+  const today=new Date().toISOString().slice(0,10);
+  const subjects=type==='elective'?['CCS335 Cloud Computing','CCS341 Data Warehousing','CCS356 Object Oriented SE','CCS336 Cloud Services']
+    :type==='special'?['Placement Training','NSS / NCC / Sports OD','Department Symposium','Industrial Visit / Lab']
+    :['CS3491 Artificial Intelligence & ML','CS3452 Theory of Computation','CS3691 Embedded Systems & IoT','CS3711 Project Work'];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · '+label)}
+    <div class="fees-body">
+      <div class="att-controls">
+        <div class="field"><label>Date</label><input id="atDate" type="date" value="${today}"></div>
+        <div class="field"><label>Year</label><select id="atYear"><option value="2">II Year</option><option value="3" selected>III Year</option><option value="4">IV Year</option></select></div>
+        <div class="field"><label>Section</label><select id="atSec"><option>A</option><option>B</option><option>C</option></select></div>
+        <div class="field"><label>Period</label><select id="atPer">${[1,2,3,4,5,6,7].map(p=>`<option>Period ${p}</option>`).join('')}</select></div>
+        <div class="field"><label>Subject / Session</label><select id="atSub">${subjects.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+      </div>
+      <div class="fees-summary" style="margin-bottom:14px">
+        <div class="fees-pill"><span>Students in Class</span><b id="atCount">0</b></div>
+        <div class="fees-pill"><span>Present / OD</span><b id="atPres">0</b></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="atAllPres">Mark All Present</button>
+        <button type="button" class="btn btn-sm" id="atSave"><span class="spinner"></span><span>Save Attendance</span></button>
+      </div>
+      <div id="atList"><div class="skeleton"></div></div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+  let rows=[];
+  const updateCounts=()=>{
+    $('atCount').textContent=rows.length;
+    $('atPres').textContent=rows.filter(r=>r.status!=='Absent').length;
+  };
+  const renderRows=()=>{
+    updateCounts();
+    if(!rows.length){$('atList').innerHTML='<div class="empty">No students in this class/section</div>';return;}
+    $('atList').innerHTML=`<div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Status</th></tr></thead><tbody>
+      ${rows.map((s,i)=>`<tr><td>${esc(s.reg_no)}</td><td><b>${esc(s.name)}</b></td><td>
+        <div class="att-seg" data-idx="${i}">
+          ${['Present','Absent','OD'].map(st=>`<button type="button" class="${s.status===st?'active '+st.toLowerCase():''}" data-st="${st}">${st}</button>`).join('')}
+        </div></td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${rows.map((s,i)=>`<div class="uc"><div class="avatar">${esc(s.name.charAt(0))}</div>
+        <div class="ub"><b>${esc(s.name)}</b><small>${esc(s.reg_no)}</small></div>
+        <div class="att-seg" data-idx="${i}">
+          ${['Present','Absent','OD'].map(st=>`<button type="button" class="${s.status===st?'active '+st.toLowerCase():''}" data-st="${st}">${st==='Present'?'P':st==='Absent'?'A':'OD'}</button>`).join('')}
+        </div></div>`).join('')}</div>`;
+  };
+  const load=async()=>{
+    $('atList').innerHTML='<div class="skeleton"></div>';
+    const q=new URLSearchParams({date:$('atDate').value,year:$('atYear').value,section:$('atSec').value,period:$('atPer').value,type});
+    const r=await api('/api/attendance/sheet?'+q.toString());
+    if(!r.ok){$('atList').innerHTML=`<div class="empty">${esc(r.data.error||'Failed to load')}</div>`;return;}
+    rows=r.data.students||[];
+    renderRows();
+  };
+  $('atList').addEventListener('click',e=>{
+    const b=e.target.closest('.att-seg button');if(!b)return;
+    const idx=+b.parentElement.dataset.idx;
+    if(rows[idx]){rows[idx].status=b.dataset.st;renderRows();}
+  });
+  ['atDate','atYear','atSec','atPer'].forEach(id=>$(id).addEventListener('change',load));
+  $('atAllPres').addEventListener('click',()=>{rows.forEach(r=>r.status='Present');renderRows();});
+  $('atSave').addEventListener('click',async()=>{
+    if(!rows.length)return;
+    const btn=$('atSave');btn.classList.add('loading');
+    const r=await api('/api/attendance/mark',{method:'POST',body:JSON.stringify({
+      date:$('atDate').value,period:$('atPer').value,subject:$('atSub').value,attType:type,
+      entries:rows.map(x=>({regNo:x.reg_no,status:x.status}))
+    })});
+    btn.classList.remove('loading');
+    if(!r.ok){toast('❌ '+(r.data.error||'Could not save'),true);return;}
+    toast('✅ Saved attendance for '+r.data.count+' students');
+  });
+  load();
+}
+
+async function attSubView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/substitutions');
+  const list=r.ok?r.data:[];
+  const today=new Date().toISOString().slice(0,10);
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · Substitution')}
+    <div class="fees-body">
+      <div class="cardhead"><h2>Class Substitutions <span class="count">${list.length}</span></h2>
+        <button type="button" class="btn btn-sm" id="addSubBtn">＋ Assign Substitution</button>
+      </div>
+      <div class="tw"><table><thead><tr><th>Date</th><th>Period</th><th>Class</th><th>Subject</th><th>Original Staff</th><th>Substitute</th><th>Reason</th></tr></thead>
+        <tbody>${list.length?list.map(x=>`<tr><td>${esc(x.sub_date)}</td><td>${esc(x.period)}</td><td>${YR[x.year]||x.year} CSE ${esc(x.section)}</td><td>${esc(x.subject)}</td><td>${esc(x.original_staff)}</td><td><b>${esc(x.substitute_staff)}</b></td><td>${esc(x.reason||'—')}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No substitutions logged</td></tr>'}</tbody></table></div>
+      <div class="ulist">${list.length?list.map(x=>`<div class="uc"><div class="ub"><b>${esc(x.subject)} (${YR[x.year]||x.year} ${esc(x.section)})</b><small>${esc(x.sub_date)} · ${esc(x.period)} · ${esc(x.original_staff)} → ${esc(x.substitute_staff)}</small></div><span class="badge">${esc(x.period)}</span></div>`).join(''):'<div class="empty">No substitutions logged</div>'}</div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+  $('addSubBtn').addEventListener('click',()=>{
+    closeModal();
+    const m=document.createElement('div');m.className='modal';m.id='modal';
+    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
+      <div class="mh"><h2>🔄 Assign Substitution</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+      <div class="row2">
+        <div class="field"><label>Date</label><input id="sd" type="date" value="${today}"></div>
+        <div class="field"><label>Period</label><select id="sp">${[1,2,3,4,5,6,7].map(p=>`<option>Period ${p}</option>`).join('')}</select></div>
+        <div class="field"><label>Year</label><select id="sy"><option value="2">II Year</option><option value="3" selected>III Year</option><option value="4">IV Year</option></select></div>
+        <div class="field"><label>Section</label><select id="ss"><option>A</option><option>B</option><option>C</option></select></div>
+        <div class="field"><label>Subject</label><input id="ssub" placeholder="e.g. CS3691 IoT"></div>
+        <div class="field"><label>Original Staff</label><input id="so" value="${esc(me.name)}"></div>
+        <div class="field"><label>Substitute Staff</label><input id="sst" placeholder="Staff name"></div>
+        <div class="field"><label>Reason</label><input id="sr" placeholder="Optional reason"></div>
+      </div>
+      <div class="err" id="se" role="alert"></div>
+      <div class="mf"><button type="button" class="btn btn-ghost btn-sm" id="sc2">Cancel</button><button type="button" class="btn btn-sm" id="ssave">Save</button></div></div>`;
+    document.body.appendChild(m);document.body.classList.add('lock');
+    m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});$('mx').addEventListener('click',closeModal);$('sc2').addEventListener('click',closeModal);
+    $('ssave').addEventListener('click',async()=>{
+      const res=await api('/api/attendance/substitutions',{method:'POST',body:JSON.stringify({subDate:$('sd').value,period:$('sp').value,year:$('sy').value,section:$('ss').value,subject:$('ssub').value,originalStaff:$('so').value,substituteStaff:$('sst').value,reason:$('sr').value})});
+      if(!res.ok){$('se').textContent=res.data.error||'Failed to save';return;}
+      closeModal();toast('✅ Substitution saved');attSubView();
+    });
+  });
+}
+
+async function attTimetableView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/timetable');
+  const rows=r.ok?r.data:[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · Staff Time Table')}
+    <div class="fees-body">
+      <div class="tw"><table><thead><tr><th>Day</th><th>Period 1</th><th>Period 2</th><th>Period 3</th><th>Period 4</th><th>Period 5</th></tr></thead>
+        <tbody>${rows.map(x=>`<tr><td><b>${esc(x.day)}</b></td><td>${esc(x.p1)}</td><td>${esc(x.p2)}</td><td>${esc(x.p3)}</td><td>${esc(x.p4)}</td><td>${esc(x.p5)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${rows.map(x=>`<div class="uc"><div class="ub"><b>${esc(x.day)}</b><small>P1: ${esc(x.p1)} · P2: ${esc(x.p2)} · P3: ${esc(x.p3)}</small></div><span class="badge">5 Periods</span></div>`).join('')}</div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+}
+
+async function attSyllabusView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/syllabus');
+  const list=r.ok?r.data:[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · Syllabus')}
+    <div class="fees-body">
+      <div class="cardhead"><h2>CSE Syllabus Tracker <span class="count">${list.length}</span></h2></div>
+      <div class="tw"><table><thead><tr><th>Year</th><th>Code</th><th>Subject</th><th>Unit</th><th>Topic</th><th>Status</th></tr></thead>
+        <tbody>${list.map(x=>`<tr><td>${YR[x.year]||x.year}</td><td><b>${esc(x.code)}</b></td><td>${esc(x.subject)}</td><td>${esc(x.unit)}</td><td>${esc(x.topic)}</td>
+          <td><button type="button" class="badge ${x.status==='Completed'?'paid':'pending'} syl-tog" data-id="${x.id}" data-st="${esc(x.status)}" style="cursor:pointer">${esc(x.status)}</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${list.map(x=>`<div class="uc"><div class="ub"><b>${esc(x.code)} · ${esc(x.subject)}</b><small>${esc(x.unit)} · ${esc(x.topic)}</small></div>
+        <button type="button" class="badge ${x.status==='Completed'?'paid':'pending'} syl-tog" data-id="${x.id}" data-st="${esc(x.status)}" style="cursor:pointer">${esc(x.status)}</button></div>`).join('')}</div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+  document.querySelectorAll('.syl-tog').forEach(b=>b.addEventListener('click',async()=>{
+    const next=b.dataset.st==='Completed'?'In Progress':'Completed';
+    const res=await api('/api/attendance/syllabus',{method:'POST',body:JSON.stringify({id:b.dataset.id,status:next})});
+    if(res.ok){toast('✅ Marked as '+next);attSyllabusView();}
+  }));
+}
+
+async function attHolidayView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/holidays');
+  const list=r.ok?r.data:[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · Holiday')}
+    <div class="fees-body">
+      <div class="cardhead"><h2>Academic Holidays <span class="count">${list.length}</span></h2>
+        <button type="button" class="btn btn-sm" id="addHolBtn">＋ Add Holiday</button>
+      </div>
+      <div class="tw"><table><thead><tr><th>Date</th><th>Holiday</th><th>Category</th></tr></thead>
+        <tbody>${list.map(x=>`<tr><td>${esc(x.h_date)}</td><td><b>${esc(x.title)}</b></td><td><span class="badge">${esc(x.category)}</span></td></tr>`).join('')}</tbody></table></div>
+      <div class="ulist">${list.map(x=>`<div class="uc"><div class="ub"><b>${esc(x.title)}</b><small>${esc(x.h_date)}</small></div><span class="badge">${esc(x.category)}</span></div>`).join('')}</div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+  $('addHolBtn').addEventListener('click',()=>{
+    closeModal();
+    const m=document.createElement('div');m.className='modal';m.id='modal';
+    m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
+      <div class="mh"><h2>📅 Add Holiday</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+      <div class="row2">
+        <div class="field"><label>Date</label><input id="hd" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div class="field"><label>Title</label><input id="ht" placeholder="e.g. College Day"></div>
+        <div class="field"><label>Category</label><input id="hc" value="Academic"></div>
+      </div>
+      <div class="err" id="he" role="alert"></div>
+      <div class="mf"><button type="button" class="btn btn-ghost btn-sm" id="hc2">Cancel</button><button type="button" class="btn btn-sm" id="hsave">Save</button></div></div>`;
+    document.body.appendChild(m);document.body.classList.add('lock');
+    m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});$('mx').addEventListener('click',closeModal);$('hc2').addEventListener('click',closeModal);
+    $('hsave').addEventListener('click',async()=>{
+      const res=await api('/api/attendance/holidays',{method:'POST',body:JSON.stringify({hDate:$('hd').value,title:$('ht').value,category:$('hc').value})});
+      if(!res.ok){$('he').textContent=res.data.error||'Failed to save';return;}
+      closeModal();toast('✅ Holiday added');attHolidayView();
+    });
+  });
+}
+
+async function attReportsView(){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  const r=await api('/api/attendance/reports');
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Failed to load reports')}</h2></div>`;return;}
+  const all=r.data||[];
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Attendance · Reports')}
+    <div class="fees-body">
+      <div class="cardhead"><h2>Attendance Reports <span class="count" id="arc"></span></h2>
+        <div class="filters">
+          <select id="ary"><option value="">All years</option>${[2,3,4].map(y=>`<option value="${y}">${YR[y]} year</option>`).join('')}</select>
+          <select id="ars"><option value="">All sections</option><option>A</option><option>B</option><option>C</option></select>
+          <input id="arSearch" class="search" placeholder="🔍 Name or Reg No">
+        </div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Class</th><th>Present</th><th>Total</th><th>%</th></tr></thead><tbody id="artb"></tbody></table></div>
+      <div class="ulist" id="arul"></div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',attendanceView);
+  $('feesHome').addEventListener('click',home);
+  const draw=()=>{
+    const q=$('arSearch').value.toLowerCase().trim(),y=$('ary').value,s=$('ars').value;
+    const f=all.filter(x=>(!y||x.year==y)&&(!s||x.section===s)&&(!q||(x.name+' '+x.reg_no).toLowerCase().includes(q)));
+    $('arc').textContent=f.length;
+    $('artb').innerHTML=f.length?f.map(x=>`<tr><td>${esc(x.reg_no)}</td><td><b>${esc(x.name)}</b></td><td>${YR[x.year]} CSE ${esc(x.section)}</td><td>${x.present}</td><td>${x.total}</td>
+      <td><span class="badge ${x.pct>=75?'paid':'pending'}">${x.pct}%</span></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No records</td></tr>';
+    $('arul').innerHTML=f.length?f.map(x=>`<div class="uc"><div class="avatar">${esc(x.name.charAt(0))}</div>
+      <div class="ub"><b>${esc(x.name)}</b><small>${esc(x.reg_no)} · ${YR[x.year]} ${esc(x.section)} · ${x.present}/${x.total}</small></div>
+      <span class="badge ${x.pct>=75?'paid':'pending'}">${x.pct}%</span></div>`).join(''):'<div class="empty">No records</div>';
+  };
+  ['arSearch','ary','ars'].forEach(i=>$(i).addEventListener('input',draw));
+  draw();
+}
+
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+function feesBar(label){
+  return `<div class="fees-bar">
+    <button type="button" class="iconbtn fees-nav" id="feesBack" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="fees-bar-title">${esc(label)}</span>
+    <button type="button" class="iconbtn fees-nav" id="feesHome" aria-label="Home"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
+  </div>`;
+}
+function feesView(){
+  $('title').textContent='Fees';
+  const isStu=me.role==='student';
+  $('content').innerHTML=`<div class="view">
+    <div class="card fees-shell">
+      ${feesBar('Fees')}
+      <div class="fees-hub">
+        <button type="button" class="fees-btn qa" id="openPendingList">
+          <span class="fees-btn-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h12"/>
+              <path d="M6 8h12"/>
+              <path d="m6 13 8.5 8"/>
+              <path d="M6 13h3"/>
+              <path d="M9 13c6.667 0 6.667-10 0-10"/>
+            </svg>
+          </span>
+          <span class="fees-btn-txt">
+            <b>Pending List</b>
+            <small>${isStu?'View your fee breakdown &amp; pending balance':'View student fee dues &amp; payment details'}</small>
+          </span>
+          <span class="fees-btn-meta">
+            <span class="fees-badge" id="feesBadge">${isStu?'Check status':'Loading…'}</span>
+            <span class="fees-btn-arr" aria-hidden="true">→</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>`;
+  $('feesBack').addEventListener('click',home);
+  $('feesHome').addEventListener('click',home);
+  $('openPendingList').addEventListener('click',()=>pendingFeesView(false));
+  if(isStu){
+    api('/api/fees/my').then(r=>{
+      const b=$('feesBadge');if(!b||!r.ok||!r.data)return;
+      const p=r.data.pending_amount||0;
+      b.textContent=p>0?`Due ${inr(p)}`:'All Paid';
+      b.classList.add(p>0?'due':'ok');
+    });
+  }else{
+    api('/api/fees/pending').then(r=>{
+      const b=$('feesBadge');if(!b||!r.ok||!r.data)return;
+      const s=r.data.summary||{};
+      b.textContent=`${s.totalPendingStudents||0} Pending · ${inr(s.totalPendingAmount||0)}`;
+      if((s.totalPendingStudents||0)>0)b.classList.add('due');else b.classList.add('ok');
+    });
+  }
+}
+
+async function pendingFeesView(showAll){
+  $('content').innerHTML='<div class="skeleton"></div>';
+  if(me.role==='student'){
+    const r=await api('/api/fees/my');
+    if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Could not load fees')}</h2></div>`;return;}
+    const f=r.data;
+    $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Fees · Pending List')}
+      <div class="fees-body">${f?`
+        <div class="grid">
+          <div class="stat"><div class="ic">🎓</div><b>${esc(f.academic_year)}</b><span>Academic Year</span></div>
+          <div class="stat"><div class="ic">💳</div><b>${inr(f.total_amount)}</b><span>Total Fee</span></div>
+          <div class="stat"><div class="ic">✅</div><b>${inr(f.paid_amount)}</b><span>Paid Amount</span></div>
+          <div class="stat"><div class="ic">${f.pending_amount>0?'⏳':'🎉'}</div><b>${inr(f.pending_amount)}</b><span>Pending Balance</span></div>
+        </div>
+        <table class="kv">
+          <tr><th>Register No.</th><td>${esc(f.reg_no)}</td></tr>
+          <tr><th>Class</th><td>${YR[f.year]||f.year} CSE ${esc(f.section)}</td></tr>
+          <tr><th>Fee Type</th><td>${esc(f.fee_type)}</td></tr>
+          <tr><th>Status</th><td><span class="badge ${f.pending_amount>0?'pending':'paid'}">${esc(f.status)}</span></td></tr>
+          <tr><th>Due Date</th><td>${esc(f.due_date||'—')}</td></tr>
+        </table>`:'<p class="empty">No pending fee records found.</p>'}
+      </div></div></div>`;
+    $('feesBack').addEventListener('click',feesView);
+    $('feesHome').addEventListener('click',home);
+    return;
+  }
+  const r=await api('/api/fees/pending'+(showAll?'?all=1':''));
+  if(!r.ok){$('content').innerHTML=`<div class="view card soon"><div class="big">⚠️</div><h2>${esc(r.data.error||'Could not load pending list')}</h2></div>`;return;}
+  const allRows=r.data.rows||[], sum=r.data.summary||{};
+  $('content').innerHTML=`<div class="view"><div class="card fees-shell">${feesBar('Fees · Pending List')}
+    <div class="fees-body">
+      <div class="fees-summary">
+        <div class="fees-pill"><span>Pending Students</span><b>${sum.totalPendingStudents||0}</b></div>
+        <div class="fees-pill"><span>Total Pending</span><b>${inr(sum.totalPendingAmount||0)}</b></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="toggleAllFees">${showAll?'Show Pending Only':'Show All Students'}</button>
+      </div>
+      <div class="cardhead" style="margin-top:12px"><h2>${showAll?'All Student Fees':'Pending List'} <span class="count" id="fc"></span></h2>
+        <div class="filters">
+          <select id="ffy"><option value="">All years</option>${[2,3,4].map(y=>`<option value="${y}">${YR[y]} year</option>`).join('')}</select>
+          <select id="ffs"><option value="">All sections</option><option>A</option><option>B</option><option>C</option></select>
+          <input id="ffSearch" class="search" placeholder="🔍 Name or Reg No">
+        </div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Reg No</th><th>Name</th><th>Class</th><th>Fee Type</th><th>Total</th><th>Paid</th><th>Pending</th><th>Status</th><th>Action</th></tr></thead><tbody id="ftb"></tbody></table></div>
+      <div class="ulist" id="ful"></div>
+    </div></div></div>`;
+  $('feesBack').addEventListener('click',feesView);
+  $('feesHome').addEventListener('click',home);
+  $('toggleAllFees').addEventListener('click',()=>pendingFeesView(!showAll));
+  const draw=()=>{
+    const q=$('ffSearch').value.toLowerCase().trim(),y=$('ffy').value,s=$('ffs').value;
+    const f=allRows.filter(x=>(!y||x.year==y)&&(!s||x.section===s)&&(!q||(x.name+' '+x.reg_no).toLowerCase().includes(q)));
+    $('fc').textContent=f.length;
+    $('ftb').innerHTML=f.length?f.map(x=>`<tr>
+      <td>${esc(x.reg_no)}</td><td><b>${esc(x.name)}</b></td><td>${YR[x.year]} CSE ${esc(x.section)}</td>
+      <td>${esc(x.fee_type)}</td><td>${inr(x.total_amount)}</td><td>${inr(x.paid_amount)}</td>
+      <td><b style="color:${x.pending_amount>0?'var(--bad)':'var(--ok)'}">${inr(x.pending_amount)}</b></td>
+      <td><span class="badge ${x.pending_amount>0?'pending':'paid'}">${esc(x.status)}</span></td>
+      <td><button type="button" class="linkbtn fupd" data-id="${x.user_id}">Update</button></td>
+    </tr>`).join(''):'<tr><td colspan="9" class="empty">No matching fee records</td></tr>';
+    $('ful').innerHTML=f.length?f.map(x=>`<div class="uc fupd" data-id="${x.user_id}" style="cursor:pointer">
+      <div class="avatar">${esc(x.name.charAt(0))}</div>
+      <div class="ub"><b>${esc(x.name)}</b><small>${esc(x.reg_no)} · ${YR[x.year]} ${esc(x.section)} · Paid ${inr(x.paid_amount)} / ${inr(x.total_amount)}</small></div>
+      <span class="badge ${x.pending_amount>0?'pending':'paid'}">${x.pending_amount>0?inr(x.pending_amount):'Paid'}</span>
+    </div>`).join(''):'<div class="empty">No matching fee records</div>';
+  };
+  ['ffSearch','ffy','ffs'].forEach(i=>$(i).addEventListener('input',draw));
+  $('content').onclick=e=>{
+    const el=e.target.closest('.fupd');
+    if(el){
+      const row=allRows.find(x=>x.user_id==el.dataset.id);
+      if(row)openFeeModal(row,showAll);
+    }
+  };
+  draw();
+}
+
+function openFeeModal(x,showAll){
+  closeModal();
+  const m=document.createElement('div');m.className='modal';m.id='modal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>
+    <div class="mh"><h2>💳 Update Fee · ${esc(x.name)}</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
+    <p class="note2" style="margin-bottom:12px">${esc(x.reg_no)} · ${YR[x.year]||x.year} CSE ${esc(x.section)}</p>
+    <div class="row2">
+      <div class="field"><label for="ft">Fee Type</label><input id="ft" value="${esc(x.fee_type)}"></div>
+      <div class="field"><label for="fd">Due Date</label><input id="fd" type="date" value="${esc(x.due_date||'2026-12-31')}"></div>
+      <div class="field"><label for="ftot">Total Amount (₹)</label><input id="ftot" type="number" min="0" value="${x.total_amount}"></div>
+      <div class="field"><label for="fpaid">Paid Amount (₹)</label><input id="fpaid" type="number" min="0" value="${x.paid_amount}"></div>
+    </div>
+    <div class="err" id="fe2" role="alert"></div>
+    <div class="mf">
+      <button type="button" class="btn btn-ghost btn-sm" id="fFull">Mark Full Paid</button>
+      <button type="button" class="btn btn-sm" id="fSave"><span class="spinner"></span><span>Save</span></button>
+    </div></div>`;
+  document.body.appendChild(m);document.body.classList.add('lock');
+  m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()});
+  $('mx').addEventListener('click',closeModal);
+  $('fFull').addEventListener('click',()=>{$('fpaid').value=$('ftot').value;});
+  $('fSave').addEventListener('click',async()=>{
+    const btn=$('fSave'),e2=$('fe2');e2.textContent='';
+    btn.classList.add('loading');
+    const r=await api('/api/fees/update',{method:'POST',body:JSON.stringify({userId:x.user_id,feeType:$('ft').value,dueDate:$('fd').value,totalAmount:$('ftot').value,paidAmount:$('fpaid').value})});
+    btn.classList.remove('loading');
+    if(!r.ok){e2.textContent=r.data.error||'Update failed';return;}
+    closeModal();toast('✅ Fee updated');pendingFeesView(showAll);
+  });
 }
 
 async function history(){
@@ -168,7 +828,7 @@ async function showUsers(t){
   const pre=(roles||[]).find(r=>allowed.includes(r))||allowed[0];
   $('content').innerHTML=`<div class="view"><div class="card"><div class="cardhead"><h2>${esc(t)} <span class="count">${list.length}</span></h2>
     <input id="search" class="search" placeholder="🔍 Search users">${canAdd?'<button class="btn btn-sm fab" id="openAdd">＋ Add user</button>':''}</div>
-    <div class="tw"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th></tr></thead><tbody id="tb">${rows(list)}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Name</th><th>Register No.</th><th>Role</th><th>Department</th></tr></thead><tbody id="tb">${rows(list)}</tbody></table></div>
     <div class="ulist" id="ul">${cards(list)}</div></div></div>`;
   $('search').addEventListener('input',e=>{const q=e.target.value.toLowerCase().trim();
     const f=list.filter(u=>[u.name,u.username,u.department,u.role].join(' ').toLowerCase().includes(q));$('tb').innerHTML=rows(f);$('ul').innerHTML=cards(f);});
@@ -182,10 +842,12 @@ function openAdd(t,allowed,pre){
   m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="grab"></div>
     <div class="mh"><h2 id="mt">➕ Add new user</h2><button class="iconbtn" id="mx" aria-label="Close">✕</button></div>
     <div class="row2">
-    <div class="field"><label for="nn">Full name</label><input id="nn"></div><div class="field"><label for="nu">Username</label><input id="nu" autocapitalize="none"></div>
+    <div class="field"><label for="nn">Full name</label><input id="nn"></div><div class="field"><label for="nu">Register Number</label><input id="nu" autocapitalize="none"></div>
     <div class="field"><label for="np">Password <small>(min 6 characters)</small></label><input id="np" type="password" autocomplete="new-password"></div>
     <div class="field"><label for="nr">Role</label><select id="nr">${allowed.map(r=>`<option value="${r}"${r===pre?' selected':''}>${roleLabel(r)}</option>`).join('')}</select></div>
-    <div class="field"><label for="nd">Department</label><input id="nd" placeholder="e.g. CSE"${me.role==='hod'?` value="${esc(me.department)}" disabled`:''}></div></div>
+    <div class="field"><label for="nd">Department</label><input id="nd" placeholder="e.g. CSE"${me.role==='hod'?` value="${esc(me.department)}" disabled`:''}></div>
+    <div class="field"><label for="ne">Email ID <small>(for OTP)</small></label><input id="ne" type="email" placeholder="user@example.com"></div>
+    <div class="field"><label for="nph">Mobile Number <small>(for OTP)</small></label><input id="nph" type="tel" placeholder="10-digit mobile"></div></div>
     <div class="err" id="e2" role="alert"></div>
     <div class="mf"><button class="btn btn-ghost btn-sm" id="mc" type="button">Cancel</button><button class="btn btn-sm" id="addBtn"><span class="spinner"></span><span>Create user</span></button></div></div>`;
   document.body.appendChild(m);document.body.classList.add('lock');
@@ -198,8 +860,8 @@ function openAdd(t,allowed,pre){
 
 async function addUser(t){
   const btn=$('addBtn'),e2=$('e2'); e2.textContent='';
-  const body={name:$('nn').value.trim(),username:$('nu').value.trim(),password:$('np').value,role:$('nr').value,department:$('nd').value.trim()};
-  if(!body.name||!body.username||!body.password){e2.textContent='Name, username and password are required';return;}
+  const body={name:$('nn').value.trim(),regNo:$('nu').value.trim(),password:$('np').value,role:$('nr').value,department:$('nd').value.trim(),email:$('ne').value.trim(),phone:$('nph').value.trim()};
+  if(!body.name||!body.regNo||!body.password){e2.textContent='Name, register number and password are required';return;}
   if(btn.classList.contains('loading'))return;
   btn.classList.add('loading');
   const r=await api('/api/users',{method:'POST',body:JSON.stringify(body)});
@@ -207,4 +869,4 @@ async function addUser(t){
   if(!r.ok){e2.textContent=r.data.error||'Could not create user';toast('❌ '+(r.data.error||'Could not create user'),true);return;}
   closeModal();toast('✅ User created successfully'); showUsers(t);
 }
-</script><script src="fx.js"></script><script src="visual3d.js"></script><script src="pwa.js"></script></body></html>
+</script><script src="intro.js?v=18"></script><script src="fx.js"></script><script src="visual3d.js"></script><script src="pwa.js"></script></body></html>

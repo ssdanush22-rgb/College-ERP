@@ -1,6 +1,12 @@
 {
   "name": "college-erp",
   "version": "1.0.0",
+  "author": "S S Danush",
+  "homepage": "https://github.com/ssdanush22-rgb/College-ERP#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ssdanush22-rgb/College-ERP.git"
+  },
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "dependencies": {

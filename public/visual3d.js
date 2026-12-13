@@ -61,7 +61,8 @@
   // 1. Full-page 3D Ambient Canvas (Login Hologram / Dashboard Space Lattice)
   // =========================================================================
   function initAmbient3D() {
-    if (document.getElementById('bg3d')) return;
+    if (document.getElementById('bg3d') || isLite()) return;
+    if (window.innerWidth <= 820 || matchMedia('(hover: none) and (pointer: coarse)').matches) return;
     const canvas = document.createElement('canvas');
     canvas.id = 'bg3d';
     canvas.setAttribute('aria-hidden', 'true');
@@ -72,7 +73,7 @@
     const isLogin = !!document.querySelector('.auth');
     let W = 0, H = 0, dpr = 1;
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = window.innerWidth;
       H = window.innerHeight;
       canvas.width = Math.round(W * dpr);
@@ -99,7 +100,7 @@
     let t = 0, last = performance.now();
     function frame(now) {
       requestAnimationFrame(frame);
-      if (document.hidden || root.classList.contains('paused')) { last = now; return; }
+      if (document.hidden || root.classList.contains('paused') || W <= 820 || isLite()) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!isLite()) t += dt;
@@ -131,7 +132,7 @@
         ctx.fill();
       }
 
-      if (isLite() && !isLogin) return;
+      if (isLite()) return;
 
       // Geodesic wireframe core
       const alphaScale = isLogin ? (W > 820 ? 0.34 : 0.18) : 0.12;

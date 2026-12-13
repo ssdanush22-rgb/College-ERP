@@ -15,3 +15,8 @@ Staff demo logins (password: pass123): principal1, dean1, hod_cse, teacher1
 Students: 485 CSE students (II/III/IV year) are imported from data/students.json on first start.
   Login = Reg No, password = jpr@123 (common initial password). Students are created only from this import.
 Set JWT_SECRET env variable before production use.
+
+## Builder
+- **Name:** S S Danush
+- **GitHub Profile:** https://github.com/ssdanush22-rgb
+- **Repository:** https://github.com/ssdanush22-rgb/College-ERP

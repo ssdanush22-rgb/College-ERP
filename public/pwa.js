@@ -169,7 +169,7 @@
   if (standalone) return;
 
   function showFloatBtn(label, fn) {
-    if (document.getElementById('pwaBtn')) return;
+    if (document.querySelector('.app') || document.getElementById('pwaBtn')) return;
     var b = document.createElement('button');
     b.id = 'pwaBtn';
     b.innerHTML = '<span class="pwa-mini-icons">' + ICONS.play + ICONS.apple + ICONS.windows + '</span><span>' + label + '</span>';

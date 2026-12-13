@@ -1,18 +1,15 @@
-// Netflix-style cinematic loading intro for College ERP login page
-// Uses intro-emblem.png + intro-name.png with 3D vertical spectrum ribbons & light flare
+// Netflix-style "Tudum" ribbon & spectrum beam intro for College ERP (PC + Mobile 60fps)
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!document.documentElement.classList.contains('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.remove('intro');
     return;
   }
 
-  // Build full-screen intro overlay immediately so login screen waits behind curtain
   var overlay = document.createElement('div');
   overlay.id = 'introOverlay';
   overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML =
     '<canvas id="introCanvas"></canvas>' +
-    '<div class="intro-glow"></div>' +
     '<div class="intro-stage">' +
       '<div class="intro-emblem-wrap">' +
         '<img class="intro-emblem" src="intro-emblem.png" alt="Jeppiaar Engineering College Emblem">' +
@@ -33,21 +30,20 @@
     document.body.appendChild(overlay);
     startSequence();
   }
-
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount);
 
-  // Subtle synthesized Netflix-style "Ta-dum" low cinematic pulse (safe, no external audio file)
+  // Synthesized Netflix-style "Ta-dum" low cinematic pulse
   function playTudum() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       var ctx = new AC();
-      if (ctx.state === 'suspended') return; // respect autoplay policy silently
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () {});
+      if (ctx.state === 'suspended') return;
       var now = ctx.currentTime;
       function hit(t, fStart, fEnd, dur, gainVal) {
-        var osc = ctx.createOscillator();
-        var g = ctx.createGain();
+        var osc = ctx.createOscillator(), g = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(fStart, t);
         osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
@@ -57,40 +53,53 @@
         osc.connect(g); g.connect(ctx.destination);
         osc.start(t); osc.stop(t + dur + 0.02);
       }
-      hit(now + 0.05, 110, 52, 0.28, 0.22);
-      hit(now + 0.24, 150, 48, 0.85, 0.28);
+      hit(now + 0.04, 112, 52, 0.25, 0.22);
+      hit(now + 0.22, 148, 46, 0.78, 0.28);
     } catch (e) {}
+  }
+
+  function makeBeamSprite(color) {
+    var c = document.createElement('canvas');
+    c.width = 16; c.height = 192;
+    var g = c.getContext('2d');
+    var lg = g.createLinearGradient(0, 0, 0, c.height);
+    lg.addColorStop(0, 'rgba(0,0,0,0)');
+    lg.addColorStop(0.24, color);
+    lg.addColorStop(0.5, 'rgba(255,255,255,0.68)');
+    lg.addColorStop(0.76, color);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = lg;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
   }
 
   function startSequence() {
     var canvas = document.getElementById('introCanvas');
-    var ctx = canvas.getContext('2d');
+    var ctx = canvas.getContext('2d', { alpha: true });
     var skipBtn = document.getElementById('introSkip');
-    var done = false;
-    var raf = 0;
+    var done = false, raf = 0;
 
     var W = 0, H = 0, dpr = 1;
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      W = window.innerWidth; H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, W <= 820 ? 1.25 : 1.5);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
     }
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    // Netflix-style vertical spectrum ribbons (crimson, gold, amber, azure, violet)
-    var PALETTE = ['#e50914', '#f6c453', '#ff7b00', '#5b8cff', '#ff4d6d', '#ffd978', '#7c5cff'];
-    var ribbons = Array.from({ length: 44 }, function (_, i) {
-      var side = (i / 43) * 2 - 1; // -1 to +1 across screen
+    var PALETTE = ['#e50914', '#ff2a3c', '#f6c453', '#ff7b00', '#5b8cff', '#a855f7', '#ffd978'];
+    var sprites = PALETTE.map(makeBeamSprite);
+    var beamCount = W <= 820 ? 28 : 48;
+    var ribbons = Array.from({ length: beamCount }, function (_, i) {
+      var side = (i / (beamCount - 1)) * 2 - 1;
       return {
         pos: side + (Math.random() - 0.5) * 0.04,
-        width: 3 + Math.random() * 14,
-        speed: 0.7 + Math.random() * 1.4,
-        delay: Math.abs(side) * 0.55 + Math.random() * 0.18,
-        color: PALETTE[i % PALETTE.length],
-        alpha: 0.22 + Math.random() * 0.55
+        width: (W <= 820 ? 4 : 6) + Math.random() * (W <= 820 ? 14 : 18),
+        delay: Math.abs(side) * 0.45 + Math.random() * 0.16,
+        sprite: sprites[i % sprites.length],
+        alpha: 0.28 + Math.random() * 0.55
       };
     });
 
@@ -104,7 +113,7 @@
       document.documentElement.classList.remove('intro');
       setTimeout(function () {
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      }, 650);
+      }, 460);
     }
 
     function onKey(e) {
@@ -113,14 +122,13 @@
     document.addEventListener('keydown', onKey);
     skipBtn.addEventListener('click', finish);
 
-    // Preload both images before kicking off animations
     var imgs = Array.from(overlay.querySelectorAll('img'));
     var ready = Promise.all(imgs.map(function (im) {
       if (im.complete) return Promise.resolve();
       return new Promise(function (res) {
         im.addEventListener('load', res, { once: true });
         im.addEventListener('error', res, { once: true });
-        setTimeout(res, 800);
+        setTimeout(res, 650);
       });
     }));
 
@@ -130,7 +138,7 @@
       playTudum();
 
       var t0 = performance.now();
-      var TOTAL_MS = 3900;
+      var TOTAL_MS = 2650;
 
       function draw(now) {
         if (done) return;
@@ -140,43 +148,44 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
 
-        // Deep theatrical vignette
-        var bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-        var glowBoost = Math.sin(Math.min(1, p * 1.4) * Math.PI);
-        bg.addColorStop(0, 'rgba(28, 12, 24, ' + (0.45 * glowBoost) + ')');
-        bg.addColorStop(0.5, 'rgba(10, 14, 34, 0.55)');
-        bg.addColorStop(1, 'rgba(2, 3, 10, 0.96)');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+        // Phase 1: Iconic Netflix-style 3-bar ribbon fold sweep behind emblem (0.0 -> 0.50)
+        if (p < 0.52) {
+          var swT = Math.min(1, p / 0.34);
+          var swFade = p > 0.34 ? Math.max(0, 1 - (p - 0.34) / 0.18) : 1;
+          var rw = Math.min(44, Math.max(20, W * 0.042)), rh = Math.min(340, H * 0.48);
+          var cx = W * 0.5, cy = H * 0.5;
+          var gap = rw * 1.95;
+          ctx.globalAlpha = 0.48 * swFade;
+          ctx.drawImage(sprites[0], cx - gap - rw * 0.5, cy + rh * (0.5 - swT), rw, rh * swT);
+          ctx.drawImage(sprites[2], cx + gap - rw * 0.5, cy - rh * 0.5, rw, rh * swT);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.42);
+          ctx.drawImage(sprites[1], -rw * 0.55, -rh * 0.64, rw * 1.1, rh * 1.28 * swT);
+          ctx.restore();
+          ctx.globalAlpha = 1;
+        }
 
-        // Netflix vertical ribbon burst phase (peaks between 0.35 and 0.85)
-        var burstT = Math.max(0, (p - 0.32) / 0.68);
+        // Phase 2: Full-width vertical spectrum light-beam zoom (0.34 -> 1.0)
+        var burstT = Math.max(0, (p - 0.34) / 0.66);
         if (burstT > 0) {
-          var zoomScale = 1 + Math.pow(burstT, 2.2) * 3.4;
-          var fadeOut = p > 0.80 ? Math.max(0, 1 - (p - 0.80) / 0.20) : 1;
+          var zoomScale = 1 + Math.pow(burstT, 2.0) * 3.6;
+          var fadeOut = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.22) : 1;
 
           for (var i = 0; i < ribbons.length; i++) {
             var r = ribbons[i];
-            var lt = Math.max(0, burstT * 1.35 - r.delay * 0.45);
+            var lt = Math.max(0, burstT * 1.38 - r.delay * 0.42);
             if (lt <= 0) continue;
-            var spread = r.pos * (W * 0.44) * zoomScale * (0.45 + lt * 0.85);
+            var spread = r.pos * (W * 0.45) * zoomScale * (0.42 + lt * 0.85);
             var rx = W * 0.5 + spread;
-            if (rx < -80 || rx > W + 80) continue;
-            var rw = r.width * (0.6 + lt * 1.8) * (1 + burstT * 1.2);
-            var rh = H * Math.min(1.2, lt * 1.6);
-            var ry = (H - rh) * 0.5;
+            if (rx < -90 || rx > W + 90) continue;
+            var bw = r.width * (0.65 + lt * 1.7) * (1 + burstT * 1.15);
+            var bh = H * Math.min(1.22, lt * 1.65);
+            var ry = (H - bh) * 0.5;
+            var centerDamp = 0.24 + 0.76 * Math.min(1, Math.abs(r.pos) * 2.1);
 
-            var grad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
-            grad.addColorStop(0, 'rgba(0,0,0,0)');
-            grad.addColorStop(0.25, r.color);
-            grad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
-            grad.addColorStop(0.75, r.color);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-
-            var centerDamp = 0.22 + 0.78 * Math.min(1, Math.abs(r.pos) * 2.1);
-            ctx.globalAlpha = r.alpha * centerDamp * Math.min(1, lt * 2.2) * fadeOut;
-            ctx.fillStyle = grad;
-            ctx.fillRect(rx - rw * 0.5, ry, rw, rh);
+            ctx.globalAlpha = r.alpha * centerDamp * Math.min(1, lt * 2.3) * fadeOut;
+            ctx.drawImage(r.sprite, rx - bw * 0.5, ry, bw, bh);
           }
           ctx.globalAlpha = 1;
         }

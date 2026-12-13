@@ -1,6 +1,7 @@
 {
   "name": "college-erp-mobile",
   "version": "1.0.0",
+  "author": "S S Danush",
   "private": true,
   "scripts": { "add": "cap add android", "sync": "cap sync", "open": "cap open android" },
   "dependencies": { "@capacitor/android": "^7.0.0", "@capacitor/cli": "^7.0.0", "@capacitor/core": "^7.0.0" }

@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#060a1c">
 <title>College ERP | Sign in</title>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<script>try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},6000)}}catch(e){}</script>
-<link rel="stylesheet" href="style.css"></head><body>
+<script>try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},3500)}}catch(e){}</script>
+<link rel="stylesheet" href="style.css?v=19"></head><body>
 <div class="auth">
   <section class="hero">
     <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
@@ -17,19 +17,26 @@
   </section>
   <section class="formside">
     <div class="login" id="box">
-      <h2>Welcome back <span class="wave">👋</span></h2>
+      <h2>Login</h2>
       <p class="sub">Sign in to continue to your dashboard</p>
-      <div class="field"><label for="u">Username</label><input id="u" placeholder="Enter your username" autocomplete="username" autofocus></div>
-      <div class="field"><label for="p">Password</label>
+      <div class="field"><label for="u">Register Number</label><input id="u" placeholder="Enter your register number" autocomplete="username" autofocus></div>
+      <div class="field"><div class="field-row"><label for="p">Password</label><button type="button" class="linkbtn" id="forgotBtn">Forgot password?</button></div>
         <div class="pw"><input id="p" type="password" placeholder="Enter your password" autocomplete="current-password">
         <button type="button" class="eye" id="eye" aria-label="Show password" title="Show / hide password">👁</button></div></div>
       <div class="err" id="err" role="alert"></div>
       <button class="btn" id="go"><span class="spinner"></span><span>Sign in</span></button>
       <div class="demo"><b>Demo accounts</b> (password: pass123)<br>
         <span class="demo-chips"><a data-u="principal1">principal1</a><a data-u="dean1">dean1</a><a data-u="hod_cse">hod_cse</a><a data-u="teacher1">teacher1</a></span>
-        <small>Students: login with your Reg No · password jpr@123</small></div>
+        <small>Students: login with your Register Number · password jpr@123</small></div>
     </div>
     <div id="getapp"></div>
+    <footer class="builder-credit">
+      <span>Built by <b>S S Danush</b></span>
+      <a class="gh-link" href="https://github.com/ssdanush22-rgb" target="_blank" rel="noopener noreferrer" aria-label="Visit S S Danush on GitHub">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11.04 11.04 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </footer>
   </section>
 </div>
 <script>
@@ -43,22 +50,182 @@ if(location.protocol==='file:')addEventListener('DOMContentLoaded',()=>{$('err')
 async function login(){
   const b=$('go'),err=$('err'),box=$('box'); err.textContent='';
   const user=$('u').value.trim(),pass=$('p').value;
-  if(!user||!pass){err.textContent='Please enter username and password';box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');return;}
+  if(!user||!pass){err.textContent='Please enter register number and password';box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');return;}
   if(b.classList.contains('loading'))return;
   b.classList.add('loading');
   try{
-    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,password:pass})});
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({regNo:user,password:pass})});
     const d=await r.json();
     if(!r.ok){err.textContent=d.error||'Login failed';box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');return;}
     localStorage.setItem('token',d.token);
+    try{sessionStorage.setItem('skipIntroOnce','1');}catch{}
     box.classList.add('leave');document.body.style.transition='opacity .8s .1s';document.body.style.opacity=0;
     setTimeout(()=>location.href='dashboard.html',900);
   }catch{err.textContent='Cannot reach server';}
   finally{b.classList.remove('loading');}
 }
 $('go').addEventListener('click',login);
-document.addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('fpModal'))login();if(e.key==='Escape'&&$('fpModal'))closeForgot();});
 $('eye').addEventListener('click',()=>{const p=$('p'),show=p.type==='password';p.type=show?'text':'password';$('eye').textContent=show?'🙈':'👁';$('eye').setAttribute('aria-label',show?'Hide password':'Show password');});
 document.querySelectorAll('.demo-chips a').forEach(a=>a.addEventListener('click',()=>{$('u').value=a.dataset.u;$('p').value='pass123';$('p').focus();}));
 window.addEventListener('pageshow',()=>{document.body.style.opacity='';$('box').classList.remove('leave');});
-</script><script src="intro.js"></script><script src="download.js"></script><script src="pwa.js"></script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let fpState={regNo:'',channel:'',otp:'',cooldown:0,timer:null};
+function closeForgot(){
+  if(fpState.timer){clearInterval(fpState.timer);fpState.timer=null;}
+  const m=$('fpModal');if(m)m.remove();document.body.classList.remove('lock');
+}
+async function postJson(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  return{ok:r.ok,status:r.status,data:d};
+}
+function openForgot(){
+  closeForgot();
+  fpState={regNo:$('u').value.trim(),channel:'',otp:'',cooldown:0,timer:null};
+  const m=document.createElement('div');m.className='modal';m.id='fpModal';
+  m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+    <div class="grab"></div>
+    <div class="mh"><h2 id="fpTitle">🔑 Reset Password</h2><button type="button" class="iconbtn" id="fpClose" aria-label="Close">✕</button></div>
+    <div id="fpBody"></div>
+  </div>`;
+  document.body.appendChild(m);document.body.classList.add('lock');
+  m.addEventListener('mousedown',e=>{if(e.target===m)closeForgot();});
+  $('fpClose').addEventListener('click',closeForgot);
+  renderFpLookup();
+}
+function renderFpLookup(channelsInfo){
+  const body=$('fpBody');
+  const ch=channelsInfo&&channelsInfo.channels;
+  body.innerHTML=`
+    <p class="note2" style="margin-bottom:14px">Enter your Register Number to receive a 6-digit OTP via your registered Email ID or Mobile Number.</p>
+    <div class="field"><label for="fpReg">Register Number</label>
+      <div class="fp-row"><input id="fpReg" placeholder="e.g. 310823104001" value="${esc(fpState.regNo)}">
+      <button type="button" class="btn btn-sm" id="fpFind"><span class="spinner"></span><span>Find Account</span></button></div></div>
+    ${ch?`<div class="fp-found">Account: <b>${esc(channelsInfo.name)}</b> (${esc(channelsInfo.regNo)})</div>
+      <div class="field"><label>Choose where to send OTP</label>
+        <div class="fp-channels">
+          ${ch.email?`<button type="button" class="fp-ch${fpState.channel==='email'?' active':''}" data-ch="email"><span class="fp-ico">📧</span><span><b>Email ID</b><small>${esc(ch.email)}</small></span></button>`:''}
+          ${ch.phone?`<button type="button" class="fp-ch${fpState.channel==='phone'?' active':''}" data-ch="phone"><span class="fp-ico">📱</span><span><b>Mobile Number</b><small>${esc(ch.phone)}</small></span></button>`:''}
+        </div></div>`:''}
+    <div class="err" id="fpErr" role="alert"></div>
+    <div class="mf"><button type="button" class="btn btn-ghost btn-sm" id="fpCancel">Cancel</button>
+      ${ch?'<button type="button" class="btn btn-sm" id="fpSend"><span class="spinner"></span><span>Send OTP</span></button>':''}</div>`;
+  $('fpCancel').addEventListener('click',closeForgot);
+  const find=async()=>{
+    const reg=$('fpReg').value.trim(),err=$('fpErr'),btn=$('fpFind');err.textContent='';
+    if(!reg){err.textContent='Please enter your Register Number';return;}
+    btn.classList.add('loading');
+    try{
+      const res=await postJson('/api/forgot-password/lookup',{regNo:reg});
+      if(!res.ok){err.textContent=res.data.error||'Account lookup failed';return;}
+      fpState.regNo=res.data.regNo;
+      fpState.channel=res.data.channels.email?'email':'phone';
+      renderFpLookup(res.data);
+    }catch{err.textContent='Cannot reach server';}
+    finally{btn.classList.remove('loading');}
+  };
+  $('fpFind').addEventListener('click',find);
+  $('fpReg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find();}});
+  if(ch){
+    body.querySelectorAll('.fp-ch').forEach(b=>b.addEventListener('click',()=>{
+      fpState.channel=b.dataset.ch;
+      body.querySelectorAll('.fp-ch').forEach(x=>x.classList.toggle('active',x===b));
+    }));
+    $('fpSend').addEventListener('click',()=>sendFpOtp($('fpSend')));
+  } else {
+    $('fpReg').focus();
+  }
+}
+async function sendFpOtp(btn,isResend){
+  const err=$('fpErr');if(err)err.textContent='';
+  if(btn)btn.classList.add('loading');
+  try{
+    const res=await postJson('/api/forgot-password/send-otp',{regNo:fpState.regNo,channel:fpState.channel});
+    if(!res.ok){if(err)err.textContent=res.data.error||'Could not send OTP';return;}
+    renderFpVerify(res.data);
+  }catch{if(err)err.textContent='Cannot reach server';}
+  finally{if(btn)btn.classList.remove('loading');}
+}
+function renderFpVerify(info){
+  if(fpState.timer){clearInterval(fpState.timer);fpState.timer=null;}
+  fpState.cooldown=30;
+  const label=info.channel==='email'?'Email ID':'Mobile Number';
+  $('fpBody').innerHTML=`
+    <p class="note2" style="margin-bottom:12px">A 6-digit OTP was sent to your ${label} (<b>${esc(info.maskedTarget)}</b>). Valid for ${info.expiresInMinutes} minutes.</p>
+    ${info.demoOtp?`<div class="fp-demo">Local test mode OTP: <b>${esc(info.demoOtp)}</b></div>`:''}
+    <div class="field"><label for="fpOtp">Enter 6-digit OTP</label>
+      <input id="fpOtp" class="fp-otp" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></div>
+    <div class="err" id="fpErr" role="alert"></div>
+    <div class="mf" style="justify-content:space-between;align-items:center">
+      <button type="button" class="linkbtn" id="fpResend" disabled>Resend OTP (30s)</button>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="btn btn-ghost btn-sm" id="fpBack">Back</button>
+        <button type="button" class="btn btn-sm" id="fpVerify"><span class="spinner"></span><span>Verify OTP</span></button>
+      </div>
+    </div>`;
+  const rb=$('fpResend');
+  fpState.timer=setInterval(()=>{
+    fpState.cooldown--;
+    if(!document.body.contains(rb)){clearInterval(fpState.timer);fpState.timer=null;return;}
+    if(fpState.cooldown<=0){clearInterval(fpState.timer);fpState.timer=null;rb.disabled=false;rb.textContent='Resend OTP';}
+    else rb.textContent=`Resend OTP (${fpState.cooldown}s)`;
+  },1000);
+  rb.addEventListener('click',()=>{if(!rb.disabled)sendFpOtp(null,true);});
+  $('fpBack').addEventListener('click',()=>{if(fpState.timer){clearInterval(fpState.timer);fpState.timer=null;}renderFpLookup();});
+  const verify=async()=>{
+    const otp=$('fpOtp').value.trim(),err=$('fpErr'),btn=$('fpVerify');err.textContent='';
+    if(!/^\d{6}$/.test(otp)){err.textContent='Enter the 6-digit OTP';return;}
+    btn.classList.add('loading');
+    try{
+      const res=await postJson('/api/forgot-password/verify-otp',{regNo:fpState.regNo,otp});
+      if(!res.ok){err.textContent=res.data.error||'Invalid OTP';return;}
+      fpState.otp=otp;
+      if(fpState.timer){clearInterval(fpState.timer);fpState.timer=null;}
+      renderFpNewPassword();
+    }catch{err.textContent='Cannot reach server';}
+    finally{btn.classList.remove('loading');}
+  };
+  $('fpVerify').addEventListener('click',verify);
+  $('fpOtp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();verify();}});
+  $('fpOtp').focus();
+}
+function renderFpNewPassword(){
+  $('fpBody').innerHTML=`
+    <p class="note2" style="margin-bottom:14px">OTP verified for <b>${esc(fpState.regNo)}</b>. Set your new password below.</p>
+    <div class="field"><label for="fpNp">New Password <small>(min 6 characters)</small></label>
+      <div class="pw"><input id="fpNp" type="password" placeholder="Enter new password" autocomplete="new-password">
+      <button type="button" class="eye" data-eye="fpNp" aria-label="Show password">👁</button></div></div>
+    <div class="field"><label for="fpCp">Confirm Password</label>
+      <div class="pw"><input id="fpCp" type="password" placeholder="Re-enter new password" autocomplete="new-password">
+      <button type="button" class="eye" data-eye="fpCp" aria-label="Show password">👁</button></div></div>
+    <div class="err" id="fpErr" role="alert"></div>
+    <div class="mf"><button type="button" class="btn btn-ghost btn-sm" id="fpCancel2">Cancel</button>
+      <button type="button" class="btn btn-sm" id="fpSave"><span class="spinner"></span><span>Reset Password</span></button></div>`;
+  $('fpBody').querySelectorAll('[data-eye]').forEach(b=>b.addEventListener('click',()=>{
+    const inp=$(b.dataset.eye),show=inp.type==='password';inp.type=show?'text':'password';b.textContent=show?'🙈':'👁';
+  }));
+  $('fpCancel2').addEventListener('click',closeForgot);
+  const save=async()=>{
+    const p1=$('fpNp').value,p2=$('fpCp').value,err=$('fpErr'),btn=$('fpSave');err.textContent='';
+    if(p1.length<6){err.textContent='Password must be at least 6 characters';return;}
+    if(p1!==p2){err.textContent='Passwords do not match';return;}
+    btn.classList.add('loading');
+    try{
+      const res=await postJson('/api/forgot-password/reset',{regNo:fpState.regNo,otp:fpState.otp,newPassword:p1});
+      if(!res.ok){err.textContent=res.data.error||'Could not reset password';return;}
+      $('u').value=fpState.regNo;$('p').value='';
+      $('fpBody').innerHTML=`<div class="fp-ok"><div style="font-size:40px;margin-bottom:8px">✅</div>
+        <h3>Password Updated</h3><p class="note2" style="margin:6px 0 18px">Your password has been reset. You can now sign in with your Register Number.</p>
+        <button type="button" class="btn" id="fpDone">Back to Login</button></div>`;
+      $('fpDone').addEventListener('click',()=>{closeForgot();$('p').focus();});
+    }catch{err.textContent='Cannot reach server';}
+    finally{btn.classList.remove('loading');}
+  };
+  $('fpSave').addEventListener('click',save);
+  $('fpCp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}});
+  $('fpNp').focus();
+}
+$('forgotBtn').addEventListener('click',openForgot);
+</script><script src="intro.js?v=18"></script><script src="download.js"></script><script src="pwa.js"></script><script src="fx.js"></script><script src="visual3d.js"></script></body></html>

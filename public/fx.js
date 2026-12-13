@@ -10,10 +10,11 @@
   var weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.connection&&navigator.connection.saveData);
   var auto=null;try{auto=sessionStorage.getItem('fxAuto')}catch(e){}
   function lite(){root.classList.add('lite');try{sessionStorage.setItem('fxAuto','lite')}catch(e){}}
+  var isTouch=matchMedia('(hover:none) and (pointer:coarse)').matches;
   var isLite=ls==='lite'||(ls!=='full'&&(weak||auto==='lite'));
   if(isLite)root.classList.add('lite');
-  // frame-rate probe: if the first seconds run below ~40fps, switch to lite on the fly
-  if(!isLite&&ls!=='full'&&!reduce){
+  // frame-rate probe: desktop only, if the first seconds run below ~40fps, switch to lite on the fly
+  if(!isLite&&!isTouch&&innerWidth>820&&ls!=='full'&&!reduce){
     var probe=function(){var n=0,t0=0,last=0,bad=0;
       (function f(t){if(!t0){t0=t;last=t;}else{if(t-last>34)bad++;last=t;n++;}
         if(t-t0<2200)requestAnimationFrame(f);
@@ -22,13 +23,16 @@
   }
   document.addEventListener('visibilitychange',function(){root.classList.toggle('paused',document.hidden)});
 
-  // ---- click ripple ----
-  document.addEventListener('pointerdown',function(e){
-    var el=e.target.closest&&e.target.closest('.btn,.tile,.nav-item,.iconbtn');if(!el)return;
-    var r=el.getBoundingClientRect(),s=document.createElement('span');s.className='rip';
-    s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);
-    setTimeout(function(){s.remove()},700);
-  });
+  // ---- click ripple (desktop/hover only so mobile taps feel instant) ----
+  if(!isTouch&&!reduce){
+    document.addEventListener('pointerdown',function(e){
+      if(root.classList.contains('lite'))return;
+      var el=e.target.closest&&e.target.closest('.btn,.tile,.nav-item,.iconbtn');if(!el)return;
+      var r=el.getBoundingClientRect(),s=document.createElement('span');s.className='rip';
+      s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);
+      setTimeout(function(){s.remove()},700);
+    });
+  }
 
   // ---- cursor glow (a moving layer, no repaint), card spotlight, hero parallax ----
   if(!reduce&&matchMedia('(hover:hover)').matches){
